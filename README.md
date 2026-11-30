@@ -29,6 +29,51 @@ It talks to Jellyfin over its HTTP API and **never needs access to your media fi
 
 If Jellymeme is useful to you, starring the repo helps other people find it, and [armanckeser.com/subscribe](https://armanckeser.com/subscribe) has ways to hear about new releases.
 
+## Install
+
+One command, no clone (Compose 2.34+), amd64 or arm64:
+
+```bash
+docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d
+```
+
+Older Compose, or plain Docker:
+
+```bash
+docker run -d --name jellymeme --restart unless-stopped \
+  -p 8080:8080 -v jellymeme-data:/data \
+  -e AUTH_PASSWORD=change-me \
+  ghcr.io/armanckeser/jellymeme:latest
+```
+
+Then open `http://<server>:8080` and connect Jellyfin in Settings. Jellymeme needs no volume mounts for
+your media, only a volume for the Jellymeme database and renders. Leave `AUTH_PASSWORD` out only if nobody
+else on your network can reach the server.
+
+**From your server's app store:** add the catalog once, then install Jellymeme like any other app.
+
+| Server | Where | Paste |
+| --- | --- | --- |
+| Cosmos | Market → Sources → Add Source | `https://armanckeser.github.io/selfhost-apps/servapps.json` |
+| Umbrel | App Store → ⋯ → Community App Stores | `https://github.com/armanckeser/selfhost-apps` |
+| CasaOS / ZimaOS | App Store → Add Source | `https://github.com/armanckeser/selfhost-apps/archive/refs/heads/casaos.zip` |
+| Runtipi | Settings → App Stores → Add App Store | `https://github.com/armanckeser/selfhost-apps` |
+| Portainer | Settings → App Templates → URL | `https://armanckeser.github.io/selfhost-apps/portainer/templates.json` |
+
+Unraid's Community Apps doesn't list Jellymeme yet; [selfhost-apps](https://github.com/armanckeser/selfhost-apps#add-the-catalog-to-your-server) has the template to add by hand.
+
+## Security
+
+- **The Jellyfin API key is admin-level.** Keys made under Jellyfin → Dashboard → API Keys can do
+  anything on your server. Jellymeme only reads with the key: the library and episode lists, artwork,
+  subtitle tracks and video streams. The key stays in Jellymeme's database on the server and is never
+  sent to the browser; artwork, previews and media all proxy through the server. Revoke the key in the
+  Jellyfin dashboard at any time and Jellymeme stops working until you enter a new one.
+- **One shared password, one user.** `AUTH_PASSWORD` puts a password in front of every page and API
+  call. There are no separate accounts.
+- **Keep Jellymeme off the open internet.** The app serves plain HTTP. Open the app over your LAN or a VPN, or
+  put the app behind a reverse proxy with HTTPS and the password set.
+
 ---
 
 <details>
@@ -83,7 +128,6 @@ plugin sandbox that was never built for it.
 ## Requirements
 
 - **Jellyfin 10.9+** (developed and verified against 10.11.7) with an API key
-- **Node.js 20+**
 - A **text-based subtitle track** on the content you want to index — SRT, ASS/SSA, or embedded
   MKV subs. Bitmap subtitles (PGS, VOBSUB) are image-based and are skipped; the UI reports exactly
   which episodes were skipped and why.
@@ -93,14 +137,8 @@ plugin sandbox that was never built for it.
 
 ## Getting started
 
-```bash
-npm install
-npm run dev
-```
-
-Open <http://localhost:3000>, go to **Settings**, and enter your Jellyfin URL and an API key
-(Jellyfin → Dashboard → Advanced → API Keys). The key is stored in the local SQLite database and is
-never sent to the browser — artwork, previews and media all proxy through the server.
+Open Jellymeme, go to **Settings**, and enter your Jellyfin URL and an API key
+(Jellyfin → Dashboard → Advanced → API Keys).
 
 Then:
 
@@ -170,34 +208,8 @@ All optional.
 
 </details>
 
-## Docker
-
-One command, no clone (Compose 2.34+), amd64 or arm64:
-
-```bash
-docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d
-```
-
-Then open `http://<server>:8080` and connect Jellyfin in Settings. It needs no volume mounts for your
-media, only a volume for its own database and renders.
-
-**From your server's app store:** add the catalog once, then install Jellymeme like any other app.
-
-| Server | Where | Paste |
-| --- | --- | --- |
-| Cosmos | Market → Sources → Add Source | `https://armanckeser.github.io/selfhost-apps/servapps.json` |
-| Umbrel | App Store → ⋯ → Community App Stores | `https://github.com/armanckeser/selfhost-apps` |
-| CasaOS / ZimaOS | App Store → Add Source | `https://github.com/armanckeser/selfhost-apps/archive/refs/heads/casaos.zip` |
-| Runtipi | Settings → App Stores → Add App Store | `https://github.com/armanckeser/selfhost-apps` |
-| Portainer | Settings → App Templates → URL | `https://armanckeser.github.io/selfhost-apps/portainer/templates.json` |
-
-Unraid's Community Apps doesn't list it yet; [selfhost-apps](https://github.com/armanckeser/selfhost-apps#add-the-catalog-to-your-server) has the template to add by hand.
-
-Set `AUTH_PASSWORD` to ask for a password before anything else, if anyone else on your network can reach
-the server. `docker compose up -d` from a checkout builds the image from source instead.
-
 <details>
-<summary>Performance, testing and known limitations</summary>
+<summary>Performance, running from source, testing and known limitations</summary>
 
 ## Performance
 
@@ -207,6 +219,17 @@ long Jellyfin takes to serve the subtitles. No GPU required.
 
 Rendering is dominated by ffmpeg encode time. A ten-clip montage at 720p takes a few seconds; the
 clips are read over HTTP but only the bytes around each timestamp are transferred.
+
+## Run from source
+
+Needs Node.js 20+.
+
+```bash
+npm install
+npm run dev       # http://localhost:3000
+```
+
+`docker compose up -d` from a checkout builds the image from source.
 
 ## Testing
 
@@ -227,7 +250,7 @@ Jellyfin itself runs for real. The mock's limits, and which assertions they weak
   schema and pipeline are shaped so that could be added alongside rather than replacing this.
 - **No transcription.** Content without a text subtitle track is skipped rather than transcribed.
   Adding Whisper for the gaps is the natural next step if your library has holes.
-- **Single user.** There is no authentication. Don't expose it to the internet as-is.
+- **Single user.** One optional shared password (`AUTH_PASSWORD`), no accounts. See [Security](#security).
 - Seven `npm audit` advisories, all high, all transitive: Next.js and its own tree (`next`,
   `postcss`, `sharp`, `nanoid`) and transformers.js (`onnxruntime-node` → `adm-zip`). They cannot be
   resolved without forcing breaking upgrades, and `onnxruntime-node` is deliberately pinned below
