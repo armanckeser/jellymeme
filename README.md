@@ -5,11 +5,12 @@ GIF, a clip or a still.
 
 <p align="center">
   <img src="img/meme.gif" alt="A GIF Jellymeme produced from Tears of Steel: 'I'm freaked out! I have nightmares that I'm being chased...'" width="480" />
-  <br><sub>Made by Jellymeme from one sentence. <i>Tears of Steel</i> © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</sub>
+  <br><sub>8 seconds, made from one sentence: "when he admits the robot hand freaks him out". <i>Tears of Steel</i> © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</sub>
 </p>
 
 <p align="center">
   <img src="img/flow.gif" alt="Typing a description, choosing the match, trimming to the punchline, turning on subtitles, exporting a GIF" width="800" />
+  <br><sub>The whole trip in 30 seconds: type the sentence, the match comes back as a 15-second scene, "Drop the first line" cuts the scene to 8 seconds, and the GIF exports at 720px.</sub>
 </p>
 
 Two ways in:
@@ -24,6 +25,17 @@ Two ways in:
 
 Either way you land in the same editor: nudge the in and out points, swap a match it got wrong,
 burn in captions, export.
+
+### Things to try
+
+| Type or do this | What you get |
+| --- | --- |
+| A moment described loosely: "when he refuses to sign and walks out" | The scene, even if nobody says those words, because search goes by meaning |
+| A catchphrase the show keeps repeating | Every match in the show; tick several and they become one cut |
+| Paste the replies from a "best scenes in this show" thread | One clip per line, matched and in order, as a montage |
+| Pick **Still** under Save as | A single frame with the caption burned in, picked from the finished cut |
+| Caption → **My own words** | Meme-style text on top instead of the subtitles |
+| Edit one subtitle line in a clip | The changed words, still on the frame where the line was spoken |
 
 It talks to Jellyfin over its HTTP API and **never needs access to your media files**.
 
