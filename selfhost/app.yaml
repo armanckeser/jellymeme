@@ -17,7 +17,7 @@ developer: Armanc Keser
 website: https://github.com/armanckeser/jellymeme
 repo: https://github.com/armanckeser/jellymeme
 support: https://github.com/armanckeser/jellymeme/issues
-license: MIT
+license: AGPL-3.0
 icon: selfhost/icon.png
 screenshots:
   - img/cover.png

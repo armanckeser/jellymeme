@@ -1,4 +1,7 @@
-import { buildMontage, buildChosenScenesMontage } from '@/lib/montage/build'
+import { buildMontage, buildChosenScenesMontage, claimMontage } from '@/lib/montage/build'
+import { DEMO_CUT_LIFETIME_MS } from '@/lib/demo'
+import { demoVisitor } from '@/lib/demo-visitor'
+import type { Montage } from '@/lib/montage/types'
 import { getDb } from '@/lib/db'
 import { readMontageSummaries } from '@/lib/queries'
 import { fail, handler, json } from '@/lib/api'
@@ -10,7 +13,7 @@ export const runtime = 'nodejs'
 
 export const GET = handler(async (request: Request) => {
   const titleId = new URL(request.url).searchParams.get('titleId') ?? undefined
-  return json({ montages: readMontageSummaries(titleId) })
+  return json({ montages: readMontageSummaries(titleId, await demoVisitor()) })
 })
 
 /**
@@ -74,15 +77,15 @@ export const POST = handler(async (request: Request) => {
     const refusal = unusableTitle(scoped.titleId)
     if (refusal) return refusal
 
-    return json({
-      montage: buildChosenScenesMontage(
+    return created(
+      buildChosenScenesMontage(
         scoped.titleId,
         description?.trim() || '',
         scoped.alternates,
         scoped.alternateIndexes,
         name,
       ),
-    })
+    )
   }
 
   if (!titleId) return fail('Pick a show or movie first')
@@ -101,5 +104,11 @@ export const POST = handler(async (request: Request) => {
     return fail('Could not find any scene descriptions in that text')
   }
 
-  return json({ montage: await buildMontage(titleId, text, name, reviewed) })
+  return created(await buildMontage(titleId, text, name, reviewed))
 })
+
+async function created(montage: Montage): Promise<Response> {
+  const visitor = await demoVisitor()
+  if (visitor) claimMontage(montage.id, visitor, DEMO_CUT_LIFETIME_MS)
+  return json({ montage })
+}

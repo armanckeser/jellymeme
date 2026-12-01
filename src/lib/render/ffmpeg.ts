@@ -4,6 +4,7 @@ import { mkdtemp, writeFile, rm, mkdir, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import ffmpegPath from 'ffmpeg-static'
+import { ffmpegGate } from './gate'
 
 const run = promisify(execFile)
 
@@ -108,9 +109,9 @@ function crashed(signal: string | null | undefined): string | null {
 
 export async function ffmpeg(args: string[]): Promise<string> {
   try {
-    const { stderr } = await run(FFMPEG, ['-nostdin', '-hide_banner', '-y', ...args], {
-      maxBuffer: MAX_BUFFER,
-    })
+    const { stderr } = await ffmpegGate(() =>
+      run(FFMPEG, ['-nostdin', '-hide_banner', '-y', ...args], { maxBuffer: MAX_BUFFER }),
+    )
     return stderr
   } catch (error) {
     const err = error as { stderr?: string; message: string; signal?: string | null }

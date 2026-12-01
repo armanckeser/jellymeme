@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getConnectionInfo } from '@/lib/jellyfin/server'
 import { readLibrary, readMontageSummaries } from '@/lib/queries'
+import { demoVisitor } from '@/lib/demo-visitor'
 import { LibraryView } from '@/components/LibraryView'
 import { Button } from '@/components/ui'
 
@@ -23,5 +24,5 @@ export default async function HomePage() {
   }
 
   const { titles, jobs } = readLibrary()
-  return <LibraryView initialTitles={titles} initialJobs={jobs} montages={readMontageSummaries()} />
+  return <LibraryView initialTitles={titles} initialJobs={jobs} montages={readMontageSummaries(undefined, await demoVisitor())} />
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { authPassword } from '@/lib/auth/session'
+import { demoMode } from '@/lib/demo'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -9,9 +10,19 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const demo = demoMode()
   return (
     <html lang="en">
       <body className="min-h-dvh">
+        {demo ? (
+          <p className="bg-accent px-5 py-2 text-center text-sm">
+            A demo on Blender open movies.{' '}
+            <a href="https://github.com/armanckeser/jellymeme#install" className="font-semibold underline">
+              Install Jellymeme
+            </a>{' '}
+            to search your own library.
+          </p>
+        ) : null}
         <header className="border-b border-line">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3.5">
             <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold">
@@ -29,18 +40,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 Your shows
               </Link>
-              <Link
-                href="/add"
-                className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
-              >
-                Add shows
-              </Link>
-              <Link
-                href="/settings"
-                className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
-              >
-                Settings
-              </Link>
+              {demo ? null : (
+                <>
+                  <Link
+                    href="/add"
+                    className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+                  >
+                    Add shows
+                  </Link>
+                  <Link
+                    href="/settings"
+                    className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+                  >
+                    Settings
+                  </Link>
+                </>
+              )}
               {authPassword() ? (
                 <form method="post" action="/api/auth/logout">
                   <button

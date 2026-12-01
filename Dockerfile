@@ -88,4 +88,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
 
 CMD ["npm", "run", "start"]
 
-LABEL org.opencontainers.image.title="Jellymeme"       org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.title="Jellymeme"       org.opencontainers.image.licenses="AGPL-3.0-only"

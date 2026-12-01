@@ -237,14 +237,14 @@ export interface MontageSummary {
   titleName: string
 }
 
-export function readMontageSummaries(titleId?: string): MontageSummary[] {
+export function readMontageSummaries(titleId?: string, owner?: string): MontageSummary[] {
   const names = new Map(
     (getDb().prepare('SELECT id, name FROM title').all() as { id: string; name: string }[]).map(
       (row) => [row.id, row.name],
     ),
   )
 
-  return listMontages(titleId).map((m) => ({
+  return listMontages(titleId, owner).map((m) => ({
     id: m.id,
     name: m.name,
     clipCount: m.clips.length,

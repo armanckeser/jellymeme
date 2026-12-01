@@ -217,6 +217,8 @@ All optional.
 | `JELLYMEME_CAPTION_FONT` | `DejaVu Sans` | Font family for burned captions |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | — | Pre-seed the connection instead of using the UI |
 | `AUTH_PASSWORD` | — | Ask for this password before any page or API call |
+| `DEMO_MODE` | — | `1` locks the library for a public demo: no Settings, Add shows, re-reading or deleting titles. Exports are capped at 3 clips, 30 seconds, 480px and 20 an hour per visitor |
+| `JELLYMEME_FFMPEG_JOBS` | no limit | How many ffmpeg processes may run at once, across previews, filmstrips and exports |
 
 </details>
 

@@ -206,14 +206,30 @@ export function getMontage(id: string): Montage | null {
   return row ? rowToMontage(row) : null
 }
 
-export function listMontages(titleId?: string): Montage[] {
-  const db = getDb()
-  const rows = (
-    titleId
-      ? db.prepare('SELECT * FROM montage WHERE title_id = ? ORDER BY updated_at DESC').all(titleId)
-      : db.prepare('SELECT * FROM montage ORDER BY updated_at DESC').all()
-  ) as MontageRow[]
+/** `owner` narrows the list to one demo visitor's cuts; leave it out to list every cut. */
+export function listMontages(titleId?: string, owner?: string): Montage[] {
+  const where: string[] = []
+  const args: string[] = []
+  if (titleId) {
+    where.push('title_id = ?')
+    args.push(titleId)
+  }
+  if (owner !== undefined) {
+    where.push('owner = ?')
+    args.push(owner)
+  }
+  const filter = where.length ? `WHERE ${where.join(' AND ')}` : ''
+  const rows = getDb()
+    .prepare(`SELECT * FROM montage ${filter} ORDER BY updated_at DESC`)
+    .all(...args) as MontageRow[]
   return rows.map(rowToMontage)
+}
+
+/** Marks a new cut as one demo visitor's, and drops demo cuts older than `maxAgeMs`. */
+export function claimMontage(id: string, owner: string, maxAgeMs: number, now = Date.now()): void {
+  const db = getDb()
+  db.prepare('UPDATE montage SET owner = ? WHERE id = ?').run(owner, id)
+  db.prepare('DELETE FROM montage WHERE owner IS NOT NULL AND created_at < ?').run(now - maxAgeMs)
 }
 
 export function saveMontage(

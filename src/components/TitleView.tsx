@@ -30,9 +30,11 @@ const PLACEHOLDER = `Paste a whole thread and each line becomes a clip:
 export function TitleView({
   initialDetail,
   initialMontages,
+  demo = false,
 }: {
   initialDetail: TitleDetail
   initialMontages: MontageSummary[]
+  demo?: boolean
 }) {
   const router = useRouter()
   const [detail, setDetail] = useState(initialDetail)
@@ -149,9 +151,11 @@ export function TitleView({
             {title.videoCount === 1 ? 'video' : 'videos'}
           </p>
         </div>
-        <Button onClick={reindex} disabled={indexing} size="sm">
-          {indexing ? 'Reading…' : nothingIndexed ? 'Check for subtitles again' : 'Look for new episodes'}
-        </Button>
+        {demo ? null : (
+          <Button onClick={reindex} disabled={indexing} size="sm">
+            {indexing ? 'Reading…' : nothingIndexed ? 'Check for subtitles again' : 'Look for new episodes'}
+          </Button>
+        )}
       </header>
 
       {job && (job.status === 'running' || job.status === 'queued') && (

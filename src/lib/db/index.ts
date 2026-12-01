@@ -100,6 +100,8 @@ function addColumns(db: DB) {
       definition: `TEXT NOT NULL DEFAULT '{"mode":"none","text":""}'`,
     },
     { table: 'video', column: 'audio_index', definition: 'INTEGER' },
+    // The demo visitor who made the cut (src/lib/demo.ts); null outside the demo.
+    { table: 'montage', column: 'owner', definition: 'TEXT' },
   ]
 
   for (const { table, column, definition } of later) {
