@@ -16,6 +16,9 @@ export const PREVIEW_DIR = join(RENDER_DIR, 'previews')
 /** Thumbnail sprites behind the trim timeline. */
 export const FILMSTRIP_DIR = join(RENDER_DIR, 'filmstrips')
 
+/** GIFs and MP4s served through the Giphy-compatible API (src/app/v1), rebuilt on demand. */
+export const GIPHY_DIR = join(RENDER_DIR, 'giphy')
+
 /**
  * The directories the cache may prune, which is every directory whose contents can
  * be rebuilt from a request.
@@ -24,4 +27,4 @@ export const FILMSTRIP_DIR = join(RENDER_DIR, 'filmstrips')
  * they are what `render.file_path` points at and what the user downloads, so
  * deleting one to save space turns a completed render into a broken link.
  */
-export const EVICTABLE_DIRECTORIES = [PREVIEW_DIR, FILMSTRIP_DIR]
+export const EVICTABLE_DIRECTORIES = [PREVIEW_DIR, FILMSTRIP_DIR, GIPHY_DIR]

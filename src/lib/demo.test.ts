@@ -13,6 +13,8 @@ describe('demo mode', () => {
     expect(blockedInDemo('POST', '/api/library')).toBe(true)
     expect(blockedInDemo('POST', '/api/library/abc')).toBe(true)
     expect(blockedInDemo('DELETE', '/api/library/abc')).toBe(true)
+    expect(blockedInDemo('GET', '/api/connection/discover')).toBe(true)
+    expect(blockedInDemo('GET', '/api/connection/users')).toBe(true)
   })
 
   it('leaves reading the library, searching and cutting open', () => {

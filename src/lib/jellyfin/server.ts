@@ -3,6 +3,8 @@ import { JellyfinClient } from './client'
 
 const URL_KEY = 'jellyfin.url'
 const KEY_KEY = 'jellyfin.apiKey'
+// Set when the connection is a signed-in user's token rather than an API key.
+const USER_KEY = 'jellyfin.user'
 
 /**
  * The stored Jellyfin connection, or null if the user has not connected yet.
@@ -17,24 +19,28 @@ export function getJellyfinClient(): JellyfinClient | null {
   return new JellyfinClient({ baseUrl, apiKey })
 }
 
-export function saveJellyfinConnection(baseUrl: string, apiKey: string): void {
+/** `apiKey` is an API key, or the access token of `userName` when the user signed in. */
+export function saveJellyfinConnection(baseUrl: string, apiKey: string, userName?: string): void {
   setConfig(URL_KEY, baseUrl.replace(/\/+$/, ''))
   setConfig(KEY_KEY, apiKey)
+  if (userName) setConfig(USER_KEY, userName)
+  else deleteConfig(USER_KEY)
 }
 
 export function clearJellyfinConnection(): void {
   deleteConfig(URL_KEY)
   deleteConfig(KEY_KEY)
+  deleteConfig(USER_KEY)
 }
 
-export function getConnectionInfo(): { baseUrl: string; connected: boolean } {
+export function getConnectionInfo(): { baseUrl: string; connected: boolean; userName: string | null } {
   const baseUrl = getConfig(URL_KEY) ?? process.env.JELLYFIN_URL ?? ''
-  return { baseUrl, connected: Boolean(getJellyfinClient()) }
+  return { baseUrl, connected: Boolean(getJellyfinClient()), userName: getConfig(USER_KEY) ?? null }
 }
 
 /** Throws a message suitable for returning straight to the client. */
 export function requireJellyfinClient(): JellyfinClient {
   const client = getJellyfinClient()
-  if (!client) throw new Error('Not connected to Jellyfin. Add your server URL and API key first.')
+  if (!client) throw new Error('Not connected to Jellyfin. Sign in with your Jellyfin account in Settings first.')
   return client
 }

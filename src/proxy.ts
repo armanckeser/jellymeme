@@ -4,7 +4,8 @@ import { VISITOR_COOKIE, blockedInDemo, demoMode } from '@/lib/demo'
 
 // With AUTH_PASSWORD set, everything but the sign-in page, its API and the health check needs the session
 // cookie. Pages redirect to /login; API calls get 401. See src/lib/auth/session.ts.
-const OPEN = ['/login', '/api/auth/', '/api/health']
+// /v1/ is the Giphy-compatible API: api_key for search, signed ids for media (src/lib/giphy).
+const OPEN = ['/login', '/api/auth/', '/api/health', '/v1/']
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl

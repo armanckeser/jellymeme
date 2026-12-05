@@ -107,8 +107,9 @@ export class JellyfinClient {
   }
 
   /** Verifies both connectivity and credentials. */
+  /** The public half of /System/Info, which any user token may read; the full one needs an admin. */
   async systemInfo(): Promise<SystemInfo> {
-    return this.getJson<SystemInfo>('/System/Info')
+    return this.getJson<SystemInfo>('/System/Info/Public')
   }
 
   /**
@@ -433,4 +434,34 @@ function identityKey(item: BaseItem): string | null {
     if (ids[provider]) return `${item.Type}:${provider}:${ids[provider]}`
   }
   return null
+}
+
+/**
+ * Signs in as a Jellyfin user, like Jellyfin's own apps do, and returns that user's access token. The token
+ * works wherever an API key does, but Jellyfin only shows it the libraries that user may open.
+ */
+export async function signInToJellyfin(
+  baseUrl: string,
+  username: string,
+  password: string,
+): Promise<{ token: string; userName: string }> {
+  const url = baseUrl.replace(/\/+$/, '') + '/Users/AuthenticateByName'
+  let res: Response
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'MediaBrowser Client="Jellymeme", Device="Jellymeme", DeviceId="jellymeme-server", Version="1"',
+      },
+      body: JSON.stringify({ Username: username, Pw: password }),
+      signal: AbortSignal.timeout(METADATA_TIMEOUT_MS),
+    })
+  } catch {
+    throw new JellyfinError(`Could not reach Jellyfin at ${baseUrl}`)
+  }
+  if (res.status === 401) throw new JellyfinError('Jellyfin did not accept that username and password', 401)
+  if (!res.ok) throw new JellyfinError(`Jellyfin answered ${res.status} to the sign-in`, res.status)
+  const body = (await res.json()) as { AccessToken: string; User: { Name: string } }
+  return { token: body.AccessToken, userName: body.User.Name }
 }

@@ -15,6 +15,7 @@
   <a href="#install">Install</a> ·
   <a href="#things-to-try">Things to try</a> ·
   <a href="#security">Security</a> ·
+  <a href="#giphy-compatible-api">API</a> ·
   <a href="#how-it-works">How Jellymeme works</a>
 </p>
 
@@ -65,11 +66,13 @@ Unraid's Community Apps doesn't list Jellymeme yet; [selfhost-apps](https://gith
 
 ## Security
 
-- **The Jellyfin API key is admin-level.** Keys made under Jellyfin → Dashboard → API Keys can do
-  anything on your server. Jellymeme only reads with the key: the library and episode lists, artwork,
-  subtitle tracks and video streams. The key stays in Jellymeme's database on the server and is never
-  sent to the browser; artwork, previews and media all proxy through the server. Revoke the key in the
-  Jellyfin dashboard at any time and Jellymeme stops working until you enter a new one.
+- **You sign in as a Jellyfin user.** Jellymeme keeps that user's access token, never the password, and
+  sees only the libraries that user can open in Jellyfin. The token stays in Jellymeme's database on the
+  server and is never sent to the browser; artwork, previews and media all proxy through the server.
+  Sign out in Settings, or end the session in Jellyfin → Dashboard → Devices.
+- **An API key still works, but is admin-level.** `JELLYFIN_API_KEY` (or `apiKey` on `POST /api/connection`)
+  skips the sign-in. Keys from Jellyfin → Dashboard → API Keys can do anything on your server, so prefer
+  signing in.
 - **One shared password, one user.** `AUTH_PASSWORD` puts a password in front of every page and API
   call. There are no separate accounts.
 - **Keep Jellymeme off the open internet.** The app serves plain HTTP. Open the app over your LAN or a VPN, or
@@ -85,6 +88,20 @@ Unraid's Community Apps doesn't list Jellymeme yet; [selfhost-apps](https://gith
 | Pick **Still** under Save as | A single frame with the caption burned in, picked from the finished cut |
 | Caption → **My own words** | Meme-style text on top instead of the subtitles |
 | Edit one subtitle line in a clip | The changed words, still on the frame where the line was spoken |
+
+## Giphy-compatible API
+
+Code written for the Giphy API works against Jellymeme: change the base URL to your server and the key to the one you set in `JELLYMEME_API_KEY`. The API stays off until that variable is set.
+
+```bash
+curl "http://<server>:8080/v1/gifs/search?q=robot%20hand&limit=5&api_key=$JELLYMEME_API_KEY"
+```
+
+- `GET /v1/gifs/search?q=&limit=&offset=` searches the dialogue of everything you indexed. `limit` is 25 by default and 50 at most.
+- `GET /v1/gifs/{id}` returns one result again.
+- Each result has `id`, `title`, `url` and `images.original` / `images.fixed_width` with `url` (GIF), `mp4`, `width` and `height`, plus Giphy's `pagination` and `meta`.
+- Media links need no key, so Slack and Discord can load them. Each id is signed by your server and names one moment, so a link opens that clip and nothing else.
+- A clip renders the first time someone opens a media link (up to 10 seconds, subtitles burned in, 480px or 200px wide) and is served from the cache after that. The top 3 results of every search start rendering straight away.
 
 ---
 
@@ -139,7 +156,7 @@ plugin sandbox that was never built for it.
 
 ## Requirements
 
-- **Jellyfin 10.9+** (developed and verified against 10.11.7) with an API key
+- **Jellyfin 10.9+** (developed and verified against 10.11.7) and a Jellyfin account
 - A **text-based subtitle track** on the content you want to index — SRT, ASS/SSA, or embedded
   MKV subs. Bitmap subtitles (PGS, VOBSUB) are image-based and are skipped; the UI reports exactly
   which episodes were skipped and why.
@@ -149,8 +166,10 @@ plugin sandbox that was never built for it.
 
 ## Getting started
 
-Open Jellymeme, go to **Settings**, and enter your Jellyfin URL and an API key
-(Jellyfin → Dashboard → Advanced → API Keys).
+Open Jellymeme, go to **Settings**, pick your Jellyfin server and sign in with your Jellyfin account, or
+with Quick Connect from a device where you're already signed in. Servers on your network are found the way
+Jellyfin's own apps find them. In Docker on the default network that broadcast can't reach the LAN, so type
+the address, or run the container with `network_mode: host`.
 
 Then:
 
@@ -218,6 +237,7 @@ All optional.
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | — | Pre-seed the connection instead of using the UI |
 | `AUTH_PASSWORD` | — | Ask for this password before any page or API call |
 | `DEMO_MODE` | — | `1` locks the library for a public demo: no Settings, Add shows, re-reading or deleting titles. Exports are capped at 3 clips, 30 seconds, 480px and 20 an hour per visitor |
+| `JELLYMEME_API_KEY` | — | Turns on the Giphy-compatible API, and is the `api_key` callers send |
 | `JELLYMEME_FFMPEG_JOBS` | no limit | How many ffmpeg processes may run at once, across previews, filmstrips and exports |
 
 </details>

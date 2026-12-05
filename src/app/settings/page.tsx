@@ -1,114 +1,73 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { api, del, post } from '@/lib/client-api'
-import { Banner, Button, Card, Field, Input, Spinner } from '@/components/ui'
+import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { api, del } from '@/lib/client-api'
+import { Avatar, SignIn } from '@/components/SignIn'
+import { Button, Card, Spinner } from '@/components/ui'
 
 interface Connection {
   baseUrl: string
   connected: boolean
+  userName: string | null
+  serverName: string | null
+  version: string | null
 }
 
 export default function SettingsPage() {
-  const [baseUrl, setBaseUrl] = useState('')
-  const [apiKey, setApiKey] = useState('')
+  const router = useRouter()
   const [connection, setConnection] = useState<Connection | null>(null)
-  const [status, setStatus] = useState<{ tone: 'error' | 'success'; message: string } | null>(null)
-  const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api<Connection>('/api/connection')
-      .then((c) => {
-        setConnection(c)
-        setBaseUrl(c.baseUrl)
-      })
-      .catch(() => setConnection({ baseUrl: '', connected: false }))
+      .then(setConnection)
+      .catch(() => setConnection({ baseUrl: '', connected: false, userName: null, serverName: null, version: null }))
   }, [])
 
-  async function connect(event: React.FormEvent) {
-    event.preventDefault()
-    setBusy(true)
-    setStatus(null)
-    try {
-      const result = await post<{ serverName: string; version: string }>('/api/connection', {
-        baseUrl,
-        apiKey,
-      })
-      setStatus({
-        tone: 'success',
-        message: `Connected to ${result.serverName} (Jellyfin ${result.version}).`,
-      })
-      setConnection({ baseUrl, connected: true })
-      setApiKey('')
-    } catch (error) {
-      setStatus({ tone: 'error', message: (error as Error).message })
-    } finally {
-      setBusy(false)
-    }
-  }
+  useEffect(load, [load])
 
-  async function disconnect() {
+  const connected = useCallback(() => {
+    load()
+    router.refresh()
+  }, [load, router])
+
+  async function signOut() {
     await del('/api/connection')
-    setConnection({ baseUrl: '', connected: false })
-    setBaseUrl('')
-    setStatus(null)
+    load()
+    router.refresh()
   }
 
   if (!connection) return <Spinner label="Loading settings…" />
+  if (!connection.connected) return <SignIn onConnected={connected} />
 
+  const who = connection.userName ?? 'API key'
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-md space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Jellyfin connection</h1>
-        <p className="mt-1 text-sm text-muted">API access only. No media files needed.</p>
+        <p className="mt-1 text-sm text-muted">Jellymeme reads your library through this account.</p>
       </div>
-
-      {connection.connected && (
-        <Banner tone="success">
-          Connected to <span className="font-medium">{connection.baseUrl}</span>
-        </Banner>
-      )}
-
       <Card className="p-5">
-        <form onSubmit={connect} className="space-y-4">
-          <Field label="Server URL" hint="For example http://192.168.1.10:8096">
-            <Input
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="http://jellyfin.local:8096"
-              autoComplete="url"
-              spellCheck={false}
-            />
-          </Field>
-
-          <Field
-            label="API key"
-            hint="Jellyfin → Dashboard → API Keys. Kept on the server."
-          >
-            <Input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder={connection.connected ? 'Saved. Paste a new key to replace it' : ''}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </Field>
-
-          {status && <Banner tone={status.tone}>{status.message}</Banner>}
-
-          <div className="flex items-center gap-2">
-            <Button type="submit" variant="primary" disabled={busy}>
-              {busy ? 'Checking…' : connection.connected ? 'Update connection' : 'Connect'}
-            </Button>
-            {connection.connected && (
-              <Button type="button" variant="danger" onClick={disconnect}>
-                Disconnect
-              </Button>
+        <div className="flex items-center gap-3">
+          <Avatar name={who} size={40} className="" />
+          <div className="min-w-0">
+            <p className="font-semibold">{who}</p>
+            {connection.serverName && (
+              <p className="text-xs text-muted">
+                on {connection.serverName}
+                {connection.version && ` · Jellyfin ${connection.version}`}
+              </p>
             )}
+            <p className="truncate text-xs text-muted">{connection.baseUrl}</p>
           </div>
-        </form>
+        </div>
+        <Button className="mt-4" onClick={signOut}>
+          Sign out
+        </Button>
       </Card>
+      <p className="text-xs text-faint">
+        Signing out keeps your indexed shows and cuts. Sign in again, or as someone else, any time.
+      </p>
     </div>
   )
 }

@@ -140,7 +140,7 @@ export interface ArtefactSpec {
   directory: string
   /** Content-addressed name, without extension. */
   key: string
-  extension: 'mp4' | 'jpg'
+  extension: 'mp4' | 'jpg' | 'gif'
 }
 
 /**

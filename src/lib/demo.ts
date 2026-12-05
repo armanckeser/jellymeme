@@ -11,6 +11,8 @@ const SETUP_APIS = ['/api/connection', '/api/library']
 export function blockedInDemo(method: string, pathname: string): boolean {
   const under = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   if (SETUP_PAGES.some(under)) return true
+  // Sign-in helpers reach any address a caller names, so a public demo never offers them.
+  if (pathname.startsWith('/api/connection/')) return true
   return method !== 'GET' && method !== 'HEAD' && SETUP_APIS.some(under)
 }
 

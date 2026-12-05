@@ -27,19 +27,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </p>
         ) : null}
         <header className="border-b border-line">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3.5">
-            <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <Link href="/" aria-label="Jellymeme" className="flex items-center gap-2.5 text-sm font-semibold">
               <span className="grid size-6 place-items-center rounded bg-accent text-base" aria-hidden>
                 <svg viewBox="0 0 16 16" className="size-4" fill="currentColor">
                   <path d="M3 3h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3 2.5v5l4-2.5-4-2.5Z" />
                 </svg>
               </span>
-              Jellymeme
+              <span className="hidden sm:inline">Jellymeme</span>
             </Link>
             <nav className="flex items-center gap-1 text-sm">
               <Link
                 href="/"
-                className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+                className="whitespace-nowrap rounded-lg px-2 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink sm:px-2.5"
               >
                 Your shows
               </Link>
@@ -47,13 +47,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <>
                   <Link
                     href="/add"
-                    className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+                    className="whitespace-nowrap rounded-lg px-2 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink sm:px-2.5"
                   >
                     Add shows
                   </Link>
                   <Link
                     href="/settings"
-                    className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+                    className="whitespace-nowrap rounded-lg px-2 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink sm:px-2.5"
                   >
                     Settings
                   </Link>
@@ -63,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <form method="post" action="/api/auth/logout">
                   <button
                     type="submit"
-                    className="rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+                    className="whitespace-nowrap rounded-lg px-2 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink sm:px-2.5"
                   >
                     Sign out
                   </button>
