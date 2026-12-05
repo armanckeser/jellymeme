@@ -29,7 +29,7 @@
   <br><sub>The whole trip in 30 seconds: type the sentence, the match comes back as a 15-second scene, "Drop the first line" cuts the scene to 8 seconds, and the GIF exports at 720px.</sub>
 </p>
 
-If Jellymeme is useful to you, a star helps other people find Jellymeme, and [armanckeser.com/subscribe](https://armanckeser.com/subscribe) has ways to hear about new releases.
+If you find Jellymeme useful, please star the repo. Stars help other Jellyfin users find Jellymeme.
 
 ## Install
 
