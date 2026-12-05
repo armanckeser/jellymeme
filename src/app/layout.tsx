@@ -20,7 +20,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="https://github.com/armanckeser/jellymeme#install" className="font-semibold underline">
               Install Jellymeme
             </a>{' '}
-            to search your own library.
+            to search your own library.{' '}
+            <a href="https://github.com/armanckeser/jellymeme/blob/main/demo/films.tsv" className="underline">
+              Film credits
+            </a>
           </p>
         ) : null}
         <header className="border-b border-line">

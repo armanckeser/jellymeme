@@ -1,7 +1,10 @@
-**Remember a scene but not where it is?** Describe it the way you'd tell a friend, "when he
-admits the robot hand freaks him out", and Jellymeme finds it in your Jellyfin library,
-trims it to the line you want, burns in the subtitles or your own caption, and hands you a
-GIF, a clip or a still.
+<p align="center"><img src="selfhost/icon.png" alt="Jellymeme logo" width="96" /></p>
+
+<h1 align="center">Jellymeme</h1>
+
+<p align="center"><b>Giphy for your Jellyfin library</b></p>
+
+<p align="center">Describe a moment from anything you own. Get the GIF.</p>
 
 <p align="center">
   <img src="img/meme.gif" alt="A GIF Jellymeme produced from Tears of Steel: 'I'm freaked out! I have nightmares that I'm being chased...'" width="480" />
@@ -9,37 +12,23 @@ GIF, a clip or a still.
 </p>
 
 <p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#things-to-try">Things to try</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#how-it-works">How Jellymeme works</a>
+</p>
+
+- **Search by what was said.** Type the line as you remember the words. Jellymeme searches the subtitles of every show and film you've indexed.
+- **Trim, caption, export.** A GIF, an MP4 or a still, with the real subtitles or your own words burned in.
+- **Montages.** Paste a list of scenes, like the replies to a "best moments" thread, and each line becomes a clip in one cut.
+- **Stays on your server.** Jellymeme reads Jellyfin over the Jellyfin API, needs no access to your media folders, and runs on the CPU.
+
+<p align="center">
   <img src="img/flow.gif" alt="Typing a description, choosing the match, trimming to the punchline, turning on subtitles, exporting a GIF" width="800" />
   <br><sub>The whole trip in 30 seconds: type the sentence, the match comes back as a 15-second scene, "Drop the first line" cuts the scene to 8 seconds, and the GIF exports at 720px.</sub>
 </p>
 
-Two ways in:
-
-- **One scene.** Describe a single moment — "when he sets his foot on the grill" — pick it from the
-  results, trim it exactly, caption it, and export a GIF, a clip, or a still image. When one query
-  answers more than once — every "never seen it" in the show — tick as many results as you want and
-  they become the clips of one cut.
-- **A whole montage.** Paste a wall of text — the replies from a "best scenes in this show" thread,
-  a list you wrote yourself, whatever shape it arrives in — and every line becomes a clip, matched,
-  ordered and editable.
-
-Either way you land in the same editor: nudge the in and out points, swap a match it got wrong,
-burn in captions, export.
-
-### Things to try
-
-| Type or do this | What you get |
-| --- | --- |
-| A moment described loosely: "when he refuses to sign and walks out" | The scene, even if nobody says those words, because search goes by meaning |
-| A catchphrase the show keeps repeating | Every match in the show; tick several and they become one cut |
-| Paste the replies from a "best scenes in this show" thread | One clip per line, matched and in order, as a montage |
-| Pick **Still** under Save as | A single frame with the caption burned in, picked from the finished cut |
-| Caption → **My own words** | Meme-style text on top instead of the subtitles |
-| Edit one subtitle line in a clip | The changed words, still on the frame where the line was spoken |
-
-It talks to Jellyfin over its HTTP API and **never needs access to your media files**.
-
-If Jellymeme is useful to you, starring the repo helps other people find it, and [armanckeser.com/subscribe](https://armanckeser.com/subscribe) has ways to hear about new releases.
+If Jellymeme is useful to you, a star helps other people find Jellymeme, and [armanckeser.com/subscribe](https://armanckeser.com/subscribe) has ways to hear about new releases.
 
 ## Install
 
@@ -85,6 +74,17 @@ Unraid's Community Apps doesn't list Jellymeme yet; [selfhost-apps](https://gith
   call. There are no separate accounts.
 - **Keep Jellymeme off the open internet.** The app serves plain HTTP. Open the app over your LAN or a VPN, or
   put the app behind a reverse proxy with HTTPS and the password set.
+
+## Things to try
+
+| Type or do this | What you get |
+| --- | --- |
+| A moment described loosely: "when he refuses to sign and walks out" | The scene, even if nobody says those words, because search goes by meaning |
+| A catchphrase the show keeps repeating | Every match in the show; tick several and they become one cut |
+| Paste the replies from a "best scenes in this show" thread | One clip per line, matched and in order, as a montage |
+| Pick **Still** under Save as | A single frame with the caption burned in, picked from the finished cut |
+| Caption → **My own words** | Meme-style text on top instead of the subtitles |
+| Edit one subtitle line in a clip | The changed words, still on the frame where the line was spoken |
 
 ---
 
