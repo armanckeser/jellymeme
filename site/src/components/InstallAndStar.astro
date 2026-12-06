@@ -1,0 +1,16 @@
+---
+// How every page ends: the install commands, then the star ask.
+---
+<section class="end" id="install">
+<h2>Install Jellymeme</h2>
+<p>With Docker Compose 2.34 or newer, on amd64 or arm64 (change the password):</p>
+<pre><code>AUTH_PASSWORD=change-me docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d</code></pre>
+<p>Or with plain Docker:</p>
+<pre><code>docker run -d --name jellymeme --restart unless-stopped \
+  -p 8080:8080 -v jellymeme-data:/data \
+  -e AUTH_PASSWORD=change-me \
+  ghcr.io/armanckeser/jellymeme:latest</code></pre>
+<p>Open <code>http://&lt;server&gt;:8080</code>, pick your Jellyfin server, sign in with your Jellyfin account and index a show. App store catalogs are in the <a href="https://github.com/armanckeser/jellymeme#install">README</a>.</p>
+<p>If you find Jellymeme useful, please star the repo. Stars help other Jellyfin users find Jellymeme.</p>
+<div class="cta"><ui-button><a data-variant="solid" href="https://github.com/armanckeser/jellymeme">Star Jellymeme on GitHub</a></ui-button></div>
+</section>

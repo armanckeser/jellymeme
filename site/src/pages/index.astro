@@ -1,0 +1,44 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import InstallAndStar from "../components/InstallAndStar.astro";
+
+const guides = (await getCollection("guides")).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Jellymeme: Giphy for your Jellyfin library" description="Search your Jellyfin subtitles by quote or rough description, then export a captioned GIF, clip or still. Free, self-hosted, AGPL-3.0." path="/">
+<h1>Giphy for your Jellyfin library</h1>
+<p class="lede">Type a line you remember, or describe what the characters talk about. Jellymeme finds the scene in your subtitles, lets you trim and caption the clip, and exports a GIF, video or still.</p>
+<div class="cta">
+<ui-button><a data-variant="solid" href="https://github.com/armanckeser/jellymeme">Star Jellymeme on GitHub</a></ui-button>
+<ui-button><a href="#install">Install</a></ui-button>
+</div>
+<figure>
+<img src="/gifs/tears-of-steel.gif" width="480" height="214" alt="A captioned Tears of Steel GIF: I'm freaked out! I have nightmares that I'm being chased...">
+<figcaption>Made from "when he admits the robot hand freaks him out". <i>Tears of Steel</i> © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</figcaption>
+</figure>
+
+<h2>What you can do</h2>
+<ul>
+<li>Paraphrase a line. Search goes by meaning and covers spoken dialogue, so silent gags won't show up.</li>
+<li>Search a catchphrase, tick several matches from one show and join the clips into one video.</li>
+<li>Pick a show, paste a list of moments and get a montage with one clip per line.</li>
+<li>Burn in the real subtitles or your own meme caption.</li>
+<li>Point Giphy bot code at your server: Jellymeme answers Giphy's search API from your own library.</li>
+</ul>
+
+<h2>Before you install</h2>
+<ul>
+<li>You need English text subtitles. Image-based PGS and VobSub tracks are skipped.</li>
+<li>Developed and tested on Jellyfin 10.11 and 12. The README lists 10.9 as the minimum.</li>
+<li>You sign in with your Jellyfin account and see only the libraries that account can open.</li>
+<li>Jellymeme talks to Jellyfin over HTTP, so no media folders need mounting.</li>
+<li>Keep the app off the open internet: use your LAN, a VPN or an HTTPS reverse proxy.</li>
+</ul>
+
+<h2>Guides</h2>
+<ul class="cards">
+{guides.map((g) => <li><a href={`/guides/${g.id}/`}>{g.data.h1}<span>{g.data.card}</span></a></li>)}
+</ul>
+
+<InstallAndStar />
+</Base>

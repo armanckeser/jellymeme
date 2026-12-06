@@ -2,7 +2,8 @@ import coreWebVitals from 'eslint-config-next/core-web-vitals'
 import typescript from 'eslint-config-next/typescript'
 
 const config = [
-  { ignores: ['.next/**', 'node_modules/**', 'data/**', 'renders/**'] },
+  // site/ is its own Astro project with its own build (site/package.json).
+  { ignores: ['.next/**', 'node_modules/**', 'data/**', 'renders/**', 'site/**'] },
   ...coreWebVitals,
   ...typescript,
   {

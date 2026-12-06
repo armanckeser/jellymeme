@@ -1,0 +1,12 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+const guides = (await getCollection("guides")).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Jellymeme guides: Jellyfin apps, plugins and GIFs" description="Guides for Jellyfin users: plugins and companion apps, finding a scene by a quote, and making GIFs from movies you own." path="/guides/" section="guides">
+<h1>Guides</h1>
+<ul class="cards">
+{guides.map((g) => <li><a href={`/guides/${g.id}/`}>{g.data.h1}<span>{g.data.card}</span></a></li>)}
+</ul>
+</Base>

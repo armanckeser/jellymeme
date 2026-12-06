@@ -1,0 +1,21 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import InstallAndStar from "../../components/InstallAndStar.astro";
+
+export async function getStaticPaths() {
+  const guides = await getCollection("guides");
+  return guides.map((guide) => ({ params: { slug: guide.id }, props: { guide } }));
+}
+const { guide } = Astro.props;
+const { Content } = await render(guide);
+const g = guide.data;
+---
+<Base title={g.title} description={g.description} path={`/guides/${guide.id}/`} ogImage={g.ogImage} ogType="article" jsonLd={g.jsonLd} section="guides">
+<p class="crumb"><a href="/guides/">Guides</a> · Updated {g.updated}</p>
+<article>
+<h1>{g.h1}</h1>
+<Content />
+</article>
+<InstallAndStar />
+</Base>

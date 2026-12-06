@@ -1,0 +1,45 @@
+---
+// Every page: head tags, the top bar, the page, and the footer.
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  ogImage?: string;
+  ogType?: "website" | "article";
+  jsonLd?: string;
+  section?: "guides";
+}
+const { title, description, path, ogImage = "/og.png", ogType = "website", jsonLd, section } = Astro.props;
+const site = Astro.site!.toString().replace(/\/$/, "");
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="canonical" href={site + path}>
+<meta property="og:type" content={ogType}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={site + path}>
+<meta property="og:image" content={site + ogImage}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14151c">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/web.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.23/browser/web.js"></script>
+{jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+</head>
+<body>
+<header class="bar"><div>
+<a class="brand" href="/"><img src="/favicon.svg" alt="">Jellymeme</a>
+<nav><a href="/guides/" aria-current={section === "guides" ? "page" : undefined}>Guides</a><a href="https://github.com/armanckeser/jellymeme">GitHub</a></nav>
+</div></header>
+<main><slot /></main>
+<footer class="site">Jellymeme is free and open source (AGPL-3.0). Not affiliated with Jellyfin.</footer>
+</body>
+</html>

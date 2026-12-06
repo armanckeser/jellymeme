@@ -1,40 +1,13 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Best Jellyfin plugins and companion apps (2026)</title>
-<meta name="description" content="Jellyfin plugins and apps by job: metadata, subtitles, skip intro, requests, stats and clients, with install steps and Jellyfin 12 notes.">
-<link rel="canonical" href="https://jellymeme.armanckeser.com/guides/jellyfin-plugins/">
-<meta property="og:type" content="article">
-<meta property="og:title" content="Best Jellyfin plugins and companion apps (2026)">
-<meta property="og:description" content="Jellyfin plugins and apps by job: metadata, subtitles, skip intro, requests, stats and clients, with install steps and Jellyfin 12 notes.">
-<meta property="og:url" content="https://jellymeme.armanckeser.com/guides/jellyfin-plugins/">
-<meta property="og:image" content="https://jellymeme.armanckeser.com/guides/jellyfin-plugins/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need to remove plugins before upgrading to Jellyfin 12?","acceptedAnswer":{"@type":"Answer","text":"Yes for third-party plugins. The Jellyfin 12.0 release notes say to remove them first, because plugins built for 10.11 will not load on 12. Take a full backup, upgrade, then add each plugin back once the author has a 12 build. Most official plugins have 12 builds. Bookshelf is deprecated in 12, and AniSearch still targets 10.11."}},{"@type":"Question","name":"Why are my plugins not working after an update?","acceptedAnswer":{"@type":"Answer","text":"Plugins are built for a particular server version. Check that the author has a release for yours, install that build and restart Jellyfin. On 12, a disabled plugin also stays disabled after a restart, so check the plugin list. If a plugin still fails, uninstall the plugin, restart Jellyfin, then install the plugin again."}},{"@type":"Question","name":"Why is the plugin catalog empty or showing an error?","acceptedAnswer":{"@type":"Answer","text":"Open Dashboard, Plugins, Manage Repositories and confirm the official URL is https://repo.jellyfin.org/files/plugin/manifest.json. The server itself has to reach that address, so check DNS inside the container. The catalog also hides versions that do not match your server."}},{"@type":"Question","name":"Which skip intro plugin should I use?","acceptedAnswer":{"@type":"Answer","text":"Intro Skipper if your server can spare the processing time to analyse your files. TheIntroDB if you would rather use timestamps other people have submitted. Chapter Segments Provider if your files already have named chapters."}},{"@type":"Question","name":"Why is there no skip button on my TV?","acceptedAnswer":{"@type":"Answer","text":"Run the Media segment scan task in the dashboard, then open the playback settings in that TV app and set what happens for each segment type. Every player has separate segment settings."}},{"@type":"Question","name":"Why are subtitles out of sync when transcoding?","acceptedAnswer":{"@type":"Answer","text":"Reported in jellyfin issue #14937. In the web player's subtitle settings, Always burn in subtitle when transcoding keeps subtitles in step, and transcoding gets slower. Other apps may not have the same switch."}},{"@type":"Question","name":"Can I see what everyone on my server has watched?","acceptedAnswer":{"@type":"Answer","text":"Yes. Playback Reporting records plays inside Jellyfin. Jellystat, Streamystats and Tracearr are separate dashboards with more charts."}},{"@type":"Question","name":"Is there a Spotify Wrapped for Jellyfin?","acceptedAnswer":{"@type":"Answer","text":"For music, Jellyfin Rewind makes a yearly recap from your listening history."}},{"@type":"Question","name":"Are third-party plugins safe?","acceptedAnswer":{"@type":"Answer","text":"A plugin runs inside the Jellyfin server, so treat installing one like running any program on that machine. Prefer projects with public source and recent releases, keep the number small and back up before upgrades. The older SSO plugin by 9p4 is archived, so look elsewhere for single sign-on."}}]}</script>
-<style>
-:root{color-scheme:light dark;--bg:#fbfaf8;--fg:#1c1b1a;--soft:#6a6660;--line:#e2ded7;--code:#f0ede7;--link:#5b3fc4}
-@media (prefers-color-scheme:dark){:root{--bg:#121113;--fg:#ececee;--soft:#a5a2a8;--line:#2d2b30;--code:#1d1c20;--link:#b3a1ff}}
-body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.65 system-ui,sans-serif}
-main{max-width:44rem;margin:0 auto;padding:2rem 16px 5rem}
-h1{font-size:clamp(1.8rem,1.2rem + 3vw,2.6rem);line-height:1.12}
-h2{margin-top:3rem;border-top:1px solid var(--line);padding-top:1.5rem;line-height:1.25}
-h3{margin:1.6rem 0 0.3rem;font-size:1.1rem}
-p{margin:0.4rem 0 0.8rem}
-a{color:var(--link);overflow-wrap:anywhere}
-em{color:var(--soft);font-style:normal;display:block}
-pre{overflow-x:auto;padding:0.75rem 1rem;border-radius:6px;background:var(--code);font-size:0.8125rem}
-figure{margin:1.5rem 0}figcaption{font-size:0.875rem;color:var(--soft);text-align:center}
-img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:12px}
-dt{margin-top:0.9rem;font-weight:700}dd{margin:0}
-</style>
-</head>
-<body>
-<main>
-<h1>Best Jellyfin plugins and companion apps (2026)</h1>
+---
+title: "Best Jellyfin plugins and companion apps (2026)"
+description: "Jellyfin plugins and apps by job: metadata, subtitles, skip intro, requests, stats and clients, with install steps and Jellyfin 12 notes."
+h1: "Best Jellyfin plugins and companion apps (2026)"
+card: "Jellyfin plugins and apps, sorted by job"
+order: 2
+updated: "2026-11-30"
+ogImage: /guides/jellyfin-plugins/og.png
+jsonLd: "{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\"Do I need to remove plugins before upgrading to Jellyfin 12?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes for third-party plugins. The Jellyfin 12.0 release notes say to remove them first, because plugins built for 10.11 will not load on 12. Take a full backup, upgrade, then add each plugin back once the author has a 12 build. Most official plugins have 12 builds. Bookshelf is deprecated in 12, and AniSearch still targets 10.11.\"}},{\"@type\":\"Question\",\"name\":\"Why are my plugins not working after an update?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Plugins are built for a particular server version. Check that the author has a release for yours, install that build and restart Jellyfin. On 12, a disabled plugin also stays disabled after a restart, so check the plugin list. If a plugin still fails, uninstall the plugin, restart Jellyfin, then install the plugin again.\"}},{\"@type\":\"Question\",\"name\":\"Why is the plugin catalog empty or showing an error?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Open Dashboard, Plugins, Manage Repositories and confirm the official URL is https://repo.jellyfin.org/files/plugin/manifest.json. The server itself has to reach that address, so check DNS inside the container. The catalog also hides versions that do not match your server.\"}},{\"@type\":\"Question\",\"name\":\"Which skip intro plugin should I use?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Intro Skipper if your server can spare the processing time to analyse your files. TheIntroDB if you would rather use timestamps other people have submitted. Chapter Segments Provider if your files already have named chapters.\"}},{\"@type\":\"Question\",\"name\":\"Why is there no skip button on my TV?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Run the Media segment scan task in the dashboard, then open the playback settings in that TV app and set what happens for each segment type. Every player has separate segment settings.\"}},{\"@type\":\"Question\",\"name\":\"Why are subtitles out of sync when transcoding?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Reported in jellyfin issue #14937. In the web player's subtitle settings, Always burn in subtitle when transcoding keeps subtitles in step, and transcoding gets slower. Other apps may not have the same switch.\"}},{\"@type\":\"Question\",\"name\":\"Can I see what everyone on my server has watched?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes. Playback Reporting records plays inside Jellyfin. Jellystat, Streamystats and Tracearr are separate dashboards with more charts.\"}},{\"@type\":\"Question\",\"name\":\"Is there a Spotify Wrapped for Jellyfin?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"For music, Jellyfin Rewind makes a yearly recap from your listening history.\"}},{\"@type\":\"Question\",\"name\":\"Are third-party plugins safe?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"A plugin runs inside the Jellyfin server, so treat installing one like running any program on that machine. Prefer projects with public source and recent releases, keep the number small and back up before upgrades. The older SSO plugin by 9p4 is archived, so look elsewhere for single sign-on.\"}}]}"
+---
 <p>
       A list of Jellyfin plugins, companion apps and players, sorted by the job you want done. Picks
       come from the official plugin catalog, awesome-jellyfin and common r/jellyfin questions.
@@ -199,7 +172,7 @@ dt{margin-top:0.9rem;font-weight:700}dd{margin:0}
 </p>
 <figure>
 <img
-        src="jellymeme-tears-of-steel.gif"
+        src="/gifs/tears-of-steel.gif"
         alt="A captioned GIF from Tears of Steel, made with Jellymeme from the description: when he admits the robot hand freaks him out"
         width="480"
         loading="lazy"
@@ -244,6 +217,3 @@ dt{margin-top:0.9rem;font-weight:700}dd{margin:0}
 <a href="https://github.com/awesome-jellyfin/awesome-jellyfin" rel="noopener">awesome-jellyfin</a>
       keeps a far longer list.
 </p>
-</main>
-</body>
-</html>

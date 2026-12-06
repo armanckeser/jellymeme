@@ -1,6 +1,6 @@
 name: Deploy site to Pages
 
-# The product site: the static files in site/. Lives only in the
+# The product site: the Astro project in site/, built to static HTML. Lives only in the
 # public repository (.publish/overlay), which is the one GitHub Pages serves.
 
 on:
@@ -25,12 +25,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
       # The GIF is the README's own; copying it here keeps one copy in git.
-      - run: |
-          cp img/meme.gif site/meme.gif
-          cp img/meme.gif site/guides/jellyfin-plugins/jellymeme-tears-of-steel.gif
+      - run: cp img/meme.gif site/public/gifs/tears-of-steel.gif
+      - run: npm ci && npm run build
+        working-directory: site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: site/dist
       - id: deployment
         uses: actions/deploy-pages@v4

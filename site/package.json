@@ -1,0 +1,13 @@
+{
+  "name": "jellymeme-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  }
+}
