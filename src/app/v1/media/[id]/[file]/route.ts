@@ -6,21 +6,23 @@ import { requireJellyfinClient } from '@/lib/jellyfin/server'
 
 export const runtime = 'nodejs'
 
+const CONTENT_TYPES: Record<string, string> = { gif: 'image/gif', mp4: 'video/mp4', jpg: 'image/jpeg' }
+
 type Ctx = { params: Promise<{ id: string; file: string }> }
 
 /**
- * GET /v1/media/{id}/{original|fixed_width}.{gif|mp4}. No api_key: chat apps fetch these anonymously, and
+ * GET /v1/media/{id}/{original|fixed_width}.{gif|mp4|jpg}, where jpg is the first frame. No api_key: chat apps fetch these anonymously, and
  * the signed id is what keeps the rest of the library out of reach.
  */
 export const GET = handler(async (request: Request, { params }: Ctx) => {
   const { id, file } = await params
   const [size, format] = file.split('.') as [MediaSize, MediaFormat]
   const ref = readClipId(id)
-  if (!ref || !(size in SIZES) || (format !== 'gif' && format !== 'mp4')) return giphyError(404, 'Not found')
+  if (!ref || !(size in SIZES) || !CONTENT_TYPES[format]) return giphyError(404, 'Not found')
 
   const path = await mediaPath(id, ref, size, format, requireJellyfinClient())
   return serveFile(request, path, {
-    contentType: format === 'gif' ? 'image/gif' : 'video/mp4',
+    contentType: CONTENT_TYPES[format],
     filename: `${id}-${size}.${format}`,
     disposition: 'inline',
     cacheControl: 'public, max-age=31536000, immutable',

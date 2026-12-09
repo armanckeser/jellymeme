@@ -1,6 +1,13 @@
 import { getDb } from '@/lib/db'
-import { searchScenes } from '@/lib/search/search'
+import { searchScenes, type SceneSearch } from '@/lib/search/search'
 import { fail, handler, json } from '@/lib/api'
+import { clipId } from '@/lib/giphy/clip-id'
+
+/** Each match carries its signed media id, so the result grid can show and share /v1/media files. */
+const withGifIds = ({ matches, request }: SceneSearch) => ({
+  request,
+  matches: matches.map((match) => ({ ...match, gifId: clipId(match) })),
+})
 
 export const runtime = 'nodejs'
 
@@ -31,7 +38,7 @@ export const POST = handler(async (request: Request) => {
     if (total === 0) {
       return fail('Nothing is indexed yet. Add a show or film first.', 409)
     }
-    return json(await searchScenes(null, query, Math.min(limit ?? 8, 25)))
+    return json(withGifIds(await searchScenes(null, query, Math.min(limit ?? 8, 25))))
   }
 
   const title = db.prepare('SELECT line_count FROM title WHERE id = ?').get(titleId) as
@@ -43,5 +50,5 @@ export const POST = handler(async (request: Request) => {
     return fail('That title has no indexed dialogue yet. Run indexing first.', 409)
   }
 
-  return json(await searchScenes(titleId, query, Math.min(limit ?? 8, 25)))
+  return json(withGifIds(await searchScenes(titleId, query, Math.min(limit ?? 8, 25))))
 })

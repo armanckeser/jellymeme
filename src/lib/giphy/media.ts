@@ -6,13 +6,13 @@ import type { JellyfinClient } from '@/lib/jellyfin/client'
 import { DEFAULT_LOOK } from '@/lib/montage/types'
 import { cachedArtefact } from '@/lib/render/cache'
 import { writeCaptionFile } from '@/lib/render/caption'
-import { cleanUp, encodeSegment, makeWorkDir, toGif } from '@/lib/render/ffmpeg'
+import { cleanUp, encodeSegment, makeWorkDir, toGif, toStill } from '@/lib/render/ffmpeg'
 import { GIPHY_DIR } from '@/lib/render/paths'
 import type { ClipRef } from './clip-id'
 
 export const SIZES = { original: { width: 480, fps: 12 }, fixed_width: { width: 200, fps: 10 } } as const
 export type MediaSize = keyof typeof SIZES
-export type MediaFormat = 'gif' | 'mp4'
+export type MediaFormat = 'gif' | 'mp4' | 'jpg'
 
 /** A clip never runs past this, whatever the matched dialogue window was. */
 export const MAX_CLIP_MS = 10_000
@@ -29,6 +29,11 @@ export function mediaPath(
   const endMs = Math.min(ref.endMs, startMs + MAX_CLIP_MS)
 
   return cachedArtefact({ directory: GIPHY_DIR, key: `${id}-${size}`, extension: format }, async (outputPath) => {
+    // The first frame, uncaptioned: what a result grid shows while the GIF renders.
+    if (format === 'jpg') {
+      const input = client.segmentUrl(ref.videoId, startMs, width, `giphy-${id}-still`)
+      return toStill(input, outputPath, { frameMs: 0, maxWidth: width, jpeg: true })
+    }
     const workDir = await makeWorkDir()
     try {
       const assPath = await writeCaptionFile(

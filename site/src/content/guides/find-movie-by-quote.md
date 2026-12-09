@@ -28,7 +28,7 @@ If you only remember what happens ("the one where they argue about the robot han
 When the film or show is in your Jellyfin library, the subtitles already hold every line with a timestamp. [Jellymeme](https://github.com/armanckeser/jellymeme) searches those subtitles across everything you've indexed. You can paraphrase, because search goes by meaning, and Jellymeme shows the episode and the second the line is spoken.
 
 <figure>
-<img src="/gifs/tears-of-steel.gif" width="480" height="214" alt="A captioned Tears of Steel GIF: I'm freaked out! I have nightmares that I'm being chased...">
+<video src="/gifs/tears-of-steel.mp4" poster="/gifs/tears-of-steel.jpg" width="480" height="214" autoplay loop muted playsinline aria-label="A captioned Tears of Steel GIF: I'm freaked out! I have nightmares that I'm being chased..."></video>
 <figcaption>The search "when he admits the robot hand freaks him out" found this line. <i>Tears of Steel</i> © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</figcaption>
 </figure>
 

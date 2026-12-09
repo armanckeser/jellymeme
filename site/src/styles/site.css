@@ -29,7 +29,7 @@ code { font-family: var(--ui-font-mono); font-size: 0.875em; }
 pre { overflow-x: auto; padding: 0.75rem 1rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-muted); font-size: 0.8125rem; }
 figure { margin: 1.5rem 0; }
 figcaption { font-size: 0.875rem; color: var(--ui-muted-foreground); text-align: center; }
-img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--ui-radius); }
+img, video { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--ui-radius); }
 dt { margin-top: 0.9rem; font-weight: 700; }
 dd { margin: 0; }
 .crumb { font-size: 0.875rem; color: var(--ui-muted-foreground); margin-bottom: -0.5rem; }

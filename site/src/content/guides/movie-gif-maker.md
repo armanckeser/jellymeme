@@ -30,7 +30,7 @@ To burn in the film's own subtitles, add `subtitles=movie.mkv,` at the start of 
 If your films and shows are in Jellyfin, [Jellymeme](https://github.com/armanckeser/jellymeme) skips the timestamp hunt. Type the line or describe the moment, pick the match, trim the edges, and export. Jellymeme reads the video through Jellyfin and burns in the real subtitles or your own caption.
 
 <figure>
-<img src="/gifs/sprite-fright.gif" width="480" height="200" alt="A captioned Sprite Fright GIF: It's like a gnome shagged a mushroom.">
+<video src="/gifs/sprite-fright.mp4" poster="/gifs/sprite-fright.jpg" width="480" height="200" autoplay loop muted playsinline aria-label="A captioned Sprite Fright GIF: It's like a gnome shagged a mushroom."></video>
 <figcaption>Searched "mushroom", exported as a 480-pixel GIF. <i>Sprite Fright</i> © Blender Studio, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
 </figure>
 

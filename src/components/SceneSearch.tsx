@@ -3,16 +3,16 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { post } from '@/lib/client-api'
-import { Banner, Button, Card, Input, cx, episodeLabel, formatTime } from '@/components/ui'
-import type { SceneMatch } from '@/lib/search/search'
+import { Banner, Button, Input, cx } from '@/components/ui'
+import { ResultGrid, type GridMatch } from '@/components/ResultGrid'
 import { alternatesForTitle, type Montage } from '@/lib/montage/types'
 
 /**
  * The search entry point.
  *
- * Describe one moment, watch the candidates in place, take the one that is
- * right. It creates a one-clip cut so the editor, captioning and export paths
- * are shared with the paste flow rather than duplicated.
+ * Describe one moment and get a grid of GIFs, like a GIF search: copy, download
+ * or share one straight from the grid, or Edit it, which creates a one-clip cut so
+ * the editor, captioning and export paths are shared with the paste flow.
  *
  * One query is not always one scene, though. A line a show keeps coming back to
  * — "never seen it" — is a whole cut on its own, and the way to that used to be
@@ -33,11 +33,10 @@ type Scope = 'title' | 'everything'
 export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled: boolean }) {
   const router = useRouter()
   const [query, setQuery] = useState('')
-  const [matches, setMatches] = useState<SceneMatch[] | null>(null)
+  const [matches, setMatches] = useState<GridMatch[] | null>(null)
   const [searching, setSearching] = useState(false)
   const [creating, setCreating] = useState<number | 'cut' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [previewing, setPreviewing] = useState<number | null>(null)
   // Indexes into `matches`. Held as a set so ticking is order-free, and read back
   // in result order so the cut runs top to bottom as the screen reads, however
   // you got there.
@@ -58,13 +57,12 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
     event.preventDefault()
     setSearching(true)
     setError(null)
-    setPreviewing(null)
     // Indexes into a result list mean nothing once the list changes underneath
     // them, and silently carrying ticks from the last query into this one would
     // put scenes nobody chose into the cut.
     setPicked(new Set())
     try {
-      const data = await post<{ matches: SceneMatch[] }>('/api/scenes', {
+      const data = await post<{ matches: GridMatch[] }>('/api/scenes', {
         titleId: searchingEverything ? undefined : titleId,
         query,
         limit: 8,
@@ -171,79 +169,17 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
       )}
 
       {matches && matches.length > 0 && (
-        <Card className="divide-y divide-line">
-          {matches.map((match, index) => {
-            const chosen = picked.has(index)
-            // A cut holds one show. Rather than let a tick across shows fail at
-            // the end, the rows that cannot join the cut say so while it is
-            // being built.
-            const otherShow = pickedTitleId !== null && match.titleId !== pickedTitleId
-
-            return (
-              <div key={match.lineId} className={cx('p-3', chosen && 'bg-raised/50')}>
-                <div className="flex gap-3">
-                  <input
-                    type="checkbox"
-                    checked={chosen}
-                    onChange={() => togglePick(index)}
-                    disabled={otherShow || creating !== null}
-                    title={
-                      otherShow
-                        ? `From ${match.titleName}. A cut holds one show.`
-                        : undefined
-                    }
-                    aria-label={`Add ${episodeLabel(match.season, match.episode, match.videoName)} at ${formatTime(match.startMs)} to the cut`}
-                    className="mt-0.5 size-4 shrink-0 accent-accent disabled:opacity-40"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <div className="min-w-0">
-                        {/* Which show, but only when the answer was not a given. */}
-                        {searchingEverything && (
-                          <p className="truncate text-xs text-accent">{match.titleName}</p>
-                        )}
-                        <p className="truncate text-sm font-medium">
-                          {episodeLabel(match.season, match.episode, match.videoName)}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs tabular-nums text-faint">
-                        {formatTime(match.startMs)}
-                      </span>
-                    </div>
-                    <p className="mt-1 line-clamp-3 text-sm text-muted">{match.text}</p>
-                    <div className="mt-2 flex gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        onClick={() => makeCut([index], index)}
-                        disabled={creating !== null}
-                      >
-                        {creating === index ? 'Opening…' : 'Use this'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setPreviewing(previewing === index ? null : index)}
-                      >
-                        {previewing === index ? 'Hide' : 'Preview'}
-                      </Button>
-                    </div>
-
-                    {previewing === index && (
-                      <video
-                        // A couple of seconds of lead-in so the moment has context.
-                        src={`/api/preview/${match.videoId}?start=${Math.max(0, match.startMs - 2000)}`}
-                        controls
-                        autoPlay
-                        className="mt-3 max-h-64 w-full rounded-lg bg-base"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </Card>
+        <ResultGrid
+          matches={matches}
+          showTitle={searchingEverything}
+          onEdit={(index) => makeCut([index], index)}
+          editing={typeof creating === 'number' ? creating : null}
+          picked={picked}
+          onTogglePick={togglePick}
+          pickBlocked={(index) =>
+            creating !== null || (pickedTitleId !== null && matches[index].titleId !== pickedTitleId)
+          }
+        />
       )}
 
       {/*

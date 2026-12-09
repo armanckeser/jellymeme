@@ -24,7 +24,7 @@ A Frinkiac-style search needs two things for each episode: the subtitle file, wh
 3. Pick the match, trim the edges, and export a still with the line burned in, the way Frinkiac shows the frame, or a GIF or MP4 of the whole moment.
 
 <figure>
-<img src="/gifs/cosmos-laundromat.gif" width="480" height="200" alt="A captioned Cosmos Laundromat GIF: One doesn't even choose to be a wolf. Or does one?">
+<video src="/gifs/cosmos-laundromat.mp4" poster="/gifs/cosmos-laundromat.jpg" width="480" height="200" autoplay loop muted playsinline aria-label="A captioned Cosmos Laundromat GIF: One doesn't even choose to be a wolf. Or does one?"></video>
 <figcaption>Found with the search "goat" and exported as a GIF. <i>Cosmos Laundromat</i> © Blender Foundation, CC BY-SA 3.0 (<a href="https://commons.wikimedia.org/wiki/File:Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm">source</a>).</figcaption>
 </figure>
 

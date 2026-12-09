@@ -34,7 +34,7 @@ Every app here is free, has public source, and runs on your own hardware.
 **[Jellymeme](https://github.com/armanckeser/jellymeme)** (made by me). Describe a scene or type a line you half remember; Jellymeme searches your subtitles, then you trim the moment and export a GIF, clip or still with the subtitles or your own caption burned in.
 
 <figure>
-<img src="/gifs/sprite-fright.gif" width="480" height="200" alt="A captioned Sprite Fright GIF: It's like a gnome shagged a mushroom.">
+<video src="/gifs/sprite-fright.mp4" poster="/gifs/sprite-fright.jpg" width="480" height="200" autoplay loop muted playsinline aria-label="A captioned Sprite Fright GIF: It's like a gnome shagged a mushroom."></video>
 <figcaption>Made with Jellymeme from the search "mushroom". <i>Sprite Fright</i> © Blender Studio, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
 </figure>
 

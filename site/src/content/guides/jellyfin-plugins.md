@@ -171,12 +171,7 @@ jsonLd: "{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity
       without the episode number.
 </p>
 <figure>
-<img
-        src="/gifs/tears-of-steel.gif"
-        alt="A captioned GIF from Tears of Steel, made with Jellymeme from the description: when he admits the robot hand freaks him out"
-        width="480"
-        loading="lazy"
-      />
+<video src="/gifs/tears-of-steel.mp4" poster="/gifs/tears-of-steel.jpg" width="480" height="214" autoplay loop muted playsinline preload="none" aria-label="A captioned GIF from Tears of Steel, made with Jellymeme from the description: when he admits the robot hand freaks him out"></video>
 <figcaption>
         Made from "when he admits the robot hand freaks him out". <i>Tears of Steel</i> © Blender
         Foundation, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>.
