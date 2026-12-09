@@ -7,7 +7,8 @@
 <p align="center">Describe a moment from anything you own. Get the GIF.</p>
 
 <p align="center">
-  <img src="img/meme.gif" alt="A GIF Jellymeme produced from Tears of Steel: 'I'm freaked out! I have nightmares that I'm being chased...'" width="480" />
+  <img src="img/film.gif" alt="Typing &quot;what the hell is that&quot; into Jellymeme: a grid of matching GIFs from four Blender films fills in, one is hovered, its link copied, and the GIF plays large" width="640" />
+  <br><sub>16 seconds, from search to a GIF link. <a href="https://jellymeme.armanckeser.com/film.mp4">Watch with sound</a>. Films © Blender Foundation / Blender Studio, CC BY.</sub>
   <br><sub>8 seconds, made from one sentence: "when he admits the robot hand freaks him out". <i>Tears of Steel</i> © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</sub>
 </p>
 

@@ -74,6 +74,13 @@ export function LibraryView({
         </Link>
       </header>
 
+      {/*
+        Above the posters, so on a phone the results start without a scroll.
+        Searching is what people come here to do; the posters answer the rarer
+        "what can I search" and sit underneath.
+      */}
+      {searchable > 0 && <SceneSearch disabled={false} />}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {titles.map((title) => (
           <TitleTile
@@ -83,19 +90,6 @@ export function LibraryView({
           />
         ))}
       </div>
-
-      {/*
-        Below the grid on purpose. The grid is this page's answer to "what can I
-        search"; this is the shortcut for the rarer case where you remember the
-        line but not which show it is from, and putting a search box at the top of
-        this page is the arrangement the redesign removed.
-      */}
-      {searchable > 1 && (
-        <section className="space-y-2 border-t border-line pt-6">
-          <h2 className="text-sm font-semibold">Search all {searchable} shows</h2>
-          <SceneSearch disabled={false} />
-        </section>
-      )}
 
       {montages.length > 0 && (
         <section className="space-y-3">

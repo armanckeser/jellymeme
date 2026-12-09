@@ -30,8 +30,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
-      # The GIF is the README's own; copying it here keeps one copy in git.
-      - run: cp img/meme.gif site/public/gifs/tears-of-steel.gif
       - run: npm ci && npm run build
         working-directory: site
       - uses: actions/upload-pages-artifact@v3

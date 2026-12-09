@@ -1,5 +1,3 @@
 node_modules/
 dist/
 .astro/
-# Copied from ../img/meme.gif at build time (pages.yml), so the GIF lives in git once.
-public/gifs/tears-of-steel.gif
