@@ -31,7 +31,7 @@
 - **Jellyfin 10.9 or newer.** Tested on 10.11.7 and 12.4. Plex isn't supported.
 - **English text subtitles:** SRT, ASS or a text track inside the MKV. Picture subtitles (PGS, VobSub) are skipped.
 - **Lines people say.** A silent gag has no words to search for.
-- **64-bit Intel, AMD or ARM, no GPU.** The image takes about 1.1 GB of disk, and Jellymeme about 500 MB of memory at rest. The first run downloads a 90 MB search model. For each search, Jellyfin converts 8 short clips, two at a time.
+- **64-bit Intel, AMD or ARM, no GPU.** The image takes about 1.2 GB of disk, and Jellymeme about 500 MB of memory at rest. The first run downloads a 90 MB search model. For each search, Jellyfin converts 8 short clips, two at a time.
 
 ## Install
 
