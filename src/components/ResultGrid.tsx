@@ -3,28 +3,33 @@
 import { useEffect, useState } from 'react'
 import { Button, cx, formatTime } from '@/components/ui'
 import { homeOnly } from '@/lib/reach'
+import { shareFile } from '@/lib/share'
 import type { SceneMatch } from '@/lib/search/search'
 
 export type GridMatch = SceneMatch & { gifId: string }
 
 const media = (id: string, file: string) => `/v1/media/${id}/${file}`
 
-/** Loads GIFs two at a time in result order, so the top results play first and stills aren't starved. */
-function useGifsReady(matches: GridMatch[]): Set<string> {
-  const [ready, setReady] = useState<Set<string>>(new Set())
+/** Makes the server start on a GIF, so a pasted link or a tap on Share doesn't wait for the whole render. */
+const warmGif = (match: GridMatch) => void fetch(media(match.gifId, 'original.gif')).catch(() => {})
+
+/**
+ * Loads the clips two at a time (what the server renders at once) in result order, so the top results play first.
+ * MP4s, because one is a tenth of the GIF. No still before the clip: nearly all the cost is Jellyfin starting a
+ * transcode, so a still takes as long as the clip. True once a clip can play, false if it failed.
+ */
+function useClips(matches: GridMatch[]): Map<string, boolean> {
+  const [clips, setClips] = useState<Map<string, boolean>>(new Map())
   useEffect(() => {
     let cancelled = false
     const queue = [...matches]
     const next = async (): Promise<void> => {
       const match = queue.shift()
       if (!match || cancelled) return
-      const loaded = await new Promise<boolean>((resolve) => {
-        const image = new Image()
-        image.onload = () => resolve(true)
-        image.onerror = () => resolve(false)
-        image.src = media(match.gifId, 'original.gif')
-      })
-      if (loaded && !cancelled) setReady((current) => new Set(current).add(match.gifId))
+      const loaded = await fetch(media(match.gifId, 'original.mp4'))
+        .then(async (response) => response.ok && (await response.blob()).size > 0)
+        .catch(() => false)
+      if (!cancelled) setClips((current) => new Map(current).set(match.gifId, loaded))
       return next()
     }
     void next()
@@ -33,15 +38,12 @@ function useGifsReady(matches: GridMatch[]): Set<string> {
       cancelled = true
     }
   }, [matches])
-  return ready
+  return clips
 }
 
-async function shareGif(match: GridMatch): Promise<'shared' | 'unsupported'> {
+async function shareGif(match: GridMatch): Promise<boolean> {
   const blob = await fetch(media(match.gifId, 'original.gif')).then((response) => response.blob())
-  const file = new File([blob], `${match.titleName.replace(/[^\w-]+/g, '-')}.gif`, { type: 'image/gif' })
-  if (!navigator.canShare?.({ files: [file] })) return 'unsupported'
-  await navigator.share({ files: [file] }).catch(() => {})
-  return 'shared'
+  return shareFile(new File([blob], `${match.titleName.replace(/[^\w-]+/g, '-')}.gif`, { type: 'image/gif' }))
 }
 
 export function ResultGrid({
@@ -61,7 +63,7 @@ export function ResultGrid({
   onTogglePick: (index: number) => void
   pickBlocked: (index: number) => boolean
 }) {
-  const ready = useGifsReady(matches)
+  const clips = useClips(matches)
   const [open, setOpen] = useState<number | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // Only rendered after a search, so always in the browser.
@@ -74,6 +76,7 @@ export function ResultGrid({
   }, [toast])
 
   async function copyLink(match: GridMatch) {
+    warmGif(match)
     const url = new URL(media(match.gifId, 'original.gif'), location.href).href
     // The Clipboard API only exists on https and localhost; a plain-http home address needs the old way.
     if (navigator.clipboard) await navigator.clipboard.writeText(url)
@@ -89,10 +92,9 @@ export function ResultGrid({
 
   async function share(match: GridMatch) {
     setToast('Getting the GIF…')
-    if ((await shareGif(match).catch(() => 'unsupported')) === 'unsupported') {
-      setToast(null)
-      download(match)
-    } else setToast(null)
+    const shared = await shareGif(match).catch(() => false)
+    setToast(null)
+    if (!shared) download(match)
   }
 
   function download(match: GridMatch) {
@@ -120,20 +122,27 @@ export function ResultGrid({
                 chosen && 'outline outline-2 outline-accent',
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={media(match.gifId, ready.has(match.gifId) ? 'original.gif' : 'original.jpg')}
-                alt={match.text}
-                className="block min-h-24 w-full"
-              />
-              {!ready.has(match.gifId) && (
-                <span className="absolute right-2 top-2 rounded-md bg-base/70 px-1.5 py-0.5 text-[10px] text-muted [@media(hover:hover)]:group-hover:hidden">
-                  Making GIF…
-                </span>
+              {clips.get(match.gifId) ? (
+                <video
+                  src={media(match.gifId, 'original.mp4')}
+                  aria-label={match.text}
+                  className="block min-h-24 w-full"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
+              ) : (
+                <div className="grid aspect-video place-items-center bg-raised text-xs text-muted">
+                  {clips.has(match.gifId) ? 'This clip didn’t load' : 'Loading…'}
+                </div>
               )}
               <button
                 type="button"
-                onClick={() => setOpen(index)}
+                onClick={() => {
+                  warmGif(match)
+                  setOpen(index)
+                }}
                 aria-label={`Share or edit: ${match.text}`}
                 className="absolute inset-0"
               />

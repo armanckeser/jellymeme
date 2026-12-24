@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { api, patch, post } from '@/lib/client-api'
 import { ClipCard } from '@/components/ClipCard'
 import { CaptionLookControls } from '@/components/CaptionControls'
+import { ExportActions } from '@/components/ExportActions'
 import {
   Banner,
   Button,
@@ -14,7 +15,6 @@ import {
   Input,
   ProgressBar,
   cx,
-  formatBytes,
   formatTime,
   episodeLabel,
 } from '@/components/ui'
@@ -334,14 +334,7 @@ export function MontageEditor({
         {render?.status === 'done' && (
           <div className="space-y-3 border-t border-line pt-4">
             <div className="flex flex-wrap items-center gap-3">
-              <a href={`/api/render/${render.id}/file?download`} download>
-                <Button variant="primary" size="sm">
-                  Download the {render.format.toUpperCase()}
-                </Button>
-              </a>
-              <span className="text-xs text-faint">
-                {render.fileSize ? formatBytes(render.fileSize) : ''}
-              </span>
+              <ExportActions key={render.id} render={render} name={montage.name} />
             </div>
             {render.format === 'gif' || render.format === 'png' || render.format === 'jpg' ? (
               /* eslint-disable-next-line @next/next/no-img-element */

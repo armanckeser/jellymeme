@@ -175,15 +175,16 @@ the address, or run the container with `network_mode: host`.
 
 Then:
 
-1. **Search** for a show or film and click **Index**. Indexing is resumable; each episode commits as
-   it finishes.
-2. Open the title. Pick **One scene** to describe a single moment and choose from the results — tick
-   several results instead to cut them all together — or **Whole montage** to paste a list where
-   every line becomes a clip.
-3. **Edit**: adjust each clip's start and end in either direction, cycle alternate matches, search
-   manually for the ones that landed wrong, caption the cut and then any clip that wants its own,
-   size and place the text, rewrite individual subtitle lines, mute clips.
-4. **Export** as MP4, GIF, WebM, or a single frame as PNG or JPG.
+1. Open **Add shows**, tick the shows and films you want, and click **Add**. Jellymeme reads their
+   subtitles and saves after every episode. If the server restarts halfway, open the show and click
+   **Look for new episodes** to continue.
+2. **Type a line you remember** and choose from the results. Tick several results from one show and
+   click **Make cut** to join them, or open a show and pick **Paste a list, one clip per line** to
+   turn a list of scenes into a montage.
+3. **Edit**: move each clip's start and end, swap in another match or search again for a wrong one,
+   caption the whole video or single clips, size and place the text, rewrite subtitle lines, mute clips.
+4. Choose MP4, GIF, WebM, or a single frame as PNG or JPG, and click **Make the file**. Over HTTPS you
+   can also share the file or copy a still from there. Browsers don't allow either on a plain http address.
 
 <details>
 <summary>Trimming, captions and still images</summary>

@@ -1,0 +1,24 @@
+/**
+ * Opens the device's share sheet with the file. False when the browser has none for it, or refused because
+ * the tap was too long ago. Browsers only offer one on https and localhost.
+ */
+export async function shareFile(file: File): Promise<boolean> {
+  if (!navigator.canShare?.({ files: [file] })) return false
+  try {
+    await navigator.share({ files: [file] })
+    return true
+  } catch (error) {
+    return (error as Error).name === 'AbortError' // Closing the share sheet is not a failure.
+  }
+}
+
+/** Browsers only take PNG on the clipboard, so a JPG is redrawn as one. */
+export async function toPng(image: Blob): Promise<Blob> {
+  if (image.type === 'image/png') return image
+  const bitmap = await createImageBitmap(image)
+  const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height })
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('No PNG'))), 'image/png'),
+  )
+}

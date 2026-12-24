@@ -18,6 +18,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+        env:
+          RUN_FFMPEG_TESTS: 1
 
   site:
     runs-on: ubuntu-latest

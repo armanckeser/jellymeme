@@ -1,6 +1,7 @@
 import { getDb } from '@/lib/db'
 import { searchScenes, type SceneSearch } from '@/lib/search/search'
 import { fail, handler, json } from '@/lib/api'
+import { exampleLines } from '@/lib/queries'
 import { clipId } from '@/lib/giphy/clip-id'
 
 /** Each match carries its signed media id, so the result grid can show and share /v1/media files. */
@@ -10,6 +11,11 @@ const withGifIds = ({ matches, request }: SceneSearch) => ({
 })
 
 export const runtime = 'nodejs'
+
+/** Lines to try, for a search box nobody has typed in yet. */
+export const GET = handler(async (request: Request) =>
+  json({ lines: exampleLines(new URL(request.url).searchParams.get('titleId')) }),
+)
 
 /**
  * Searches dialogue directly, with no montage involved.
@@ -25,7 +31,7 @@ export const POST = handler(async (request: Request) => {
     limit?: number
   }
 
-  if (!query?.trim()) return fail('Describe the scene you are looking for')
+  if (!query?.trim()) return fail('Type a line first')
 
   const db = getDb()
 

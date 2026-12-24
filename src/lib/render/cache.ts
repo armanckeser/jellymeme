@@ -143,6 +143,10 @@ export interface ArtefactSpec {
   extension: 'mp4' | 'jpg' | 'gif'
 }
 
+const pathOf = (spec: ArtefactSpec) => join(spec.directory, `${spec.key}.${spec.extension}`)
+
+export const isCached = (spec: ArtefactSpec): Promise<boolean> => exists(pathOf(spec))
+
 /**
  * Path to a cached artefact, building it first if it is not on disk.
  *
@@ -155,7 +159,7 @@ export async function cachedArtefact(
 ): Promise<string> {
   await ensureDir(spec.directory)
 
-  const outputPath = join(spec.directory, `${spec.key}.${spec.extension}`)
+  const outputPath = pathOf(spec)
   if (await exists(outputPath)) return outputPath
 
   const inFlight = building.get(outputPath)

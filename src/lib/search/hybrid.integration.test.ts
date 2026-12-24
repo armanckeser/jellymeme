@@ -146,6 +146,16 @@ describe('hybrid retrieval', () => {
     )
   })
 
+  it('finds a quote remembered slightly wrong', () => {
+    const query = unitVector(makeRandom(7))
+    const first = (typed: string) => search.searchScenesByVector(TITLE, query, 5, undefined, typed)[0].text
+    // The line says "Not the dinner. You're about the weather, number one!"
+    expect(first('not the dinner you are about the weather')).toContain('number one!') // a word swapped
+    expect(first('dinner about the weather number one')).toContain('number one!') // words left out
+    // Four ordinary words say too little to leave one out.
+    expect(first('about the sad weather')).not.toContain('number one!')
+  })
+
   it('does not let an ordinary word outrank the semantic ranking', () => {
     const random = makeRandom(11)
     const query = unitVector(random)

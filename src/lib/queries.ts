@@ -63,6 +63,26 @@ export function readLibrary(): LibrarySnapshot {
   }
 }
 
+/** A few short lines from random episodes, to show what a search can find: words someone says out loud. */
+export function exampleLines(titleId: string | null, count = 4): string[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT text FROM line
+        WHERE video_id IN (SELECT id FROM video WHERE subtitle_status = 'ok' AND title_id = COALESCE(?, title_id)
+                            ORDER BY random() LIMIT ?)
+          AND length(text) <= 80
+        ORDER BY random() LIMIT 40`,
+    )
+    .all(titleId, count) as { text: string }[]
+  // A passage holds a few sentences; the first one long enough to be a quote is the easiest to read.
+  const lines = rows.flatMap(({ text }) => {
+    const line = text.split(/(?<=[.!?])\s+/).find((sentence) => sentence.split(' ').length >= 3)
+    // A capital letter: "...maybe we can too." is the tail of someone's sentence.
+    return line && line.length <= 40 && /^\p{Lu}/u.test(line) ? [line] : []
+  })
+  return [...new Set(lines)].slice(0, count)
+}
+
 export interface RemoteTitle {
   id: string
   name: string

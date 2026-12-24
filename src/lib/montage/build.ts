@@ -148,7 +148,8 @@ export function buildChosenScenesMontage(
     titleId,
     name: name?.trim() || chosenScenesName(description, chosen),
     sourceText: description,
-    caption: DEFAULT_CAPTION,
+    // The result grid shows the real line on every GIF, so the editor opens with the line still there.
+    caption: { mode: 'subtitle', text: '' },
     clips: alternateIndexes.map((alternateIndex) =>
       newClip({ description, alternates, alternateIndex }),
     ),

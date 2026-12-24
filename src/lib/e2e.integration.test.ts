@@ -204,7 +204,7 @@ maybe('end-to-end against a mock Jellyfin server', () => {
         return res.end()
       }
 
-      if (path === '/System/Info') {
+      if (path === '/System/Info/Public') {
         return send({ ServerName: 'Mock Jellyfin', Version: '10.11.7', Id: 'mock' })
       }
 
@@ -339,7 +339,8 @@ maybe('end-to-end against a mock Jellyfin server', () => {
 
   afterAll(async () => {
     server?.close()
-    await rm(dataDir, { recursive: true, force: true })
+    // Windows holds the database file until the process ends; a failed cleanup is not a failed test.
+    await rm(dataDir, { recursive: true, force: true }).catch(() => {})
   })
 
   it('authenticates and reads server info', async () => {
@@ -453,6 +454,19 @@ maybe('end-to-end against a mock Jellyfin server', () => {
       expect(match.titleName).toBe('Test Show')
     }
   }, 60_000)
+
+  it('offers short lines from the library to try, and only from a show that has them', async () => {
+    const { exampleLines } = await import('./queries')
+    const spoken = EPISODES.map((episode) => episode.srt.replace(/\s+/g, ' ')).join(' ')
+    const lines = exampleLines(SERIES_ID)
+
+    expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) {
+      expect(spoken).toContain(line)
+      expect(line.length).toBeLessThanOrEqual(40)
+    }
+    expect(exampleLines('a-show-that-was-never-added')).toEqual([])
+  })
 
   /*
    * Episode hints, against the real index.
@@ -582,6 +596,11 @@ maybe('end-to-end against a mock Jellyfin server', () => {
     // Alternates give the editor somewhere to go.
     expect(montage.clips[0].alternates.length).toBeGreaterThan(1)
   }, 120_000)
+
+  it('keeps the spoken line on a result opened in the editor', async () => {
+    const { matches } = await searchMod.searchScenes(SERIES_ID, 'declaring bankruptcy', 3)
+    expect(montageMod.buildChosenScenesMontage(SERIES_ID, 'bankruptcy', matches).caption.mode).toBe('subtitle')
+  }, 60_000)
 
   it('persists and reloads a montage', async () => {
     const montage = await montageMod.buildMontage(SERIES_ID, 'the fire drill scene')
@@ -764,6 +783,22 @@ maybe('end-to-end against a mock Jellyfin server', () => {
       duringConcurrentBuild,
     )
   }, 180_000)
+
+  it('makes a GIF from the MP4 the result grid already asked for, and several at once', async () => {
+    const { mediaPath } = await import('./giphy/media')
+    const media = (startMs: number, format: 'gif' | 'mp4') =>
+      mediaPath(`e2e-${startMs}`, { videoId: 'ep-1', startMs, endMs: startMs + 1000 }, 'original', format, client)
+    const transcodes = () => requested.filter((r) => r.path.endsWith('/stream.mp4')).length
+
+    await media(1000, 'mp4')
+    const before = transcodes()
+    await media(1000, 'gif')
+    expect(transcodes()).toBe(before)
+
+    // More GIFs than render slots: each waits for its own MP4, which must still get a slot.
+    const gifs = await Promise.all([2000, 3000, 4000, 5000].map((startMs) => media(startMs, 'gif')))
+    for (const gif of gifs) expect(statSync(gif).size).toBeGreaterThan(1000)
+  }, 60_000)
 
   it('re-indexing is idempotent and does not duplicate lines', async () => {
     const { getDb } = await import('./db')

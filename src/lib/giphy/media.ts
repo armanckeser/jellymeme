@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { audioStreamFor } from '@/lib/jellyfin/audio'
 import type { JellyfinClient } from '@/lib/jellyfin/client'
 import { DEFAULT_LOOK } from '@/lib/montage/types'
-import { cachedArtefact } from '@/lib/render/cache'
+import { cachedArtefact, isCached, type ArtefactSpec } from '@/lib/render/cache'
 import { writeCaptionFile } from '@/lib/render/caption'
 import { cleanUp, encodeSegment, makeWorkDir, toGif, toStill } from '@/lib/render/ffmpeg'
 import { GIPHY_DIR } from '@/lib/render/paths'
@@ -17,7 +17,7 @@ export type MediaFormat = 'gif' | 'mp4' | 'jpg'
 /** A clip never runs past this, whatever the matched dialogue window was. */
 export const MAX_CLIP_MS = 10_000
 
-export function mediaPath(
+export async function mediaPath(
   id: string,
   ref: ClipRef,
   size: MediaSize,
@@ -28,8 +28,17 @@ export function mediaPath(
   const startMs = ref.startMs
   const endMs = Math.min(ref.endMs, startMs + MAX_CLIP_MS)
 
-  return cachedArtefact({ directory: GIPHY_DIR, key: `${id}-${size}`, extension: format }, async (outputPath) => {
-    // The first frame, uncaptioned: what a result grid shows while the GIF renders.
+  const spec: ArtefactSpec = { directory: GIPHY_DIR, key: `${id}-${size}`, extension: format }
+
+  if (format === 'gif' && !(await isCached(spec))) {
+    // Made from the MP4, which the result grid has usually asked for already. Waited for outside cachedArtefact:
+    // GIFs that hold the render slots while their MP4s queue for one would wait on each other forever.
+    const clip = await mediaPath(id, ref, size, 'mp4', client)
+    return cachedArtefact(spec, (outputPath) => toGif(clip, outputPath, { fps, maxWidth: width }))
+  }
+
+  return cachedArtefact(spec, async (outputPath) => {
+    // The first frame, uncaptioned.
     if (format === 'jpg') {
       const input = client.segmentUrl(ref.videoId, startMs, width, `giphy-${id}-still`)
       return toStill(input, outputPath, { frameMs: 0, maxWidth: width, jpeg: true })
@@ -48,7 +57,6 @@ export function mediaPath(
         new Map(),
         join(workDir, 'cap.ass'),
       )
-      const segment = format === 'mp4' ? outputPath : join(workDir, 'clip.mp4')
       await encodeSegment(
         {
           input: client.segmentUrl(ref.videoId, startMs, width, `giphy-${id}`, await audioStreamFor(client, ref.videoId)),
@@ -59,9 +67,8 @@ export function mediaPath(
           silent: false,
         },
         { maxWidth: width, fps, stripAudio: true },
-        segment,
+        outputPath,
       )
-      if (format === 'gif') await toGif(segment, outputPath, { fps, maxWidth: width })
     } finally {
       await cleanUp(workDir)
     }

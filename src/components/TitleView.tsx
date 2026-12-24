@@ -175,10 +175,7 @@ export function TitleView({
         <Banner>No text subtitles found, so there is nothing to search. Image-based subtitles can’t be read.</Banner>
       ) : (
         <section className="space-y-4">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <h2 className="text-sm font-semibold">Find a scene</h2>
-            <p className="text-xs text-faint">matches meaning, not exact words</p>
-          </div>
+          <h2 className="text-sm font-semibold">Find a scene by a quote</h2>
 
           <SceneSearch titleId={titleId} disabled={nothingIndexed} />
 
@@ -287,7 +284,7 @@ export function TitleView({
                   <p className="truncate text-sm font-medium">{m.name}</p>
                   <p className="text-xs text-faint">
                     {m.clipCount} {m.clipCount === 1 ? 'clip' : 'clips'} ·{' '}
-                    {new Date(m.updatedAt).toLocaleDateString()}
+                    <span suppressHydrationWarning>{new Date(m.updatedAt).toLocaleDateString()}</span>
                   </p>
                 </Link>
                 <Button

@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { post } from '@/lib/client-api'
+import { api, post } from '@/lib/client-api'
 import { Banner, Button, Input, cx } from '@/components/ui'
 import { ResultGrid, type GridMatch } from '@/components/ResultGrid'
 import { alternatesForTitle, type Montage } from '@/lib/montage/types'
@@ -10,7 +10,7 @@ import { alternatesForTitle, type Montage } from '@/lib/montage/types'
 /**
  * The search entry point.
  *
- * Describe one moment and get a grid of GIFs, like a GIF search: copy, download
+ * Type a line and get a grid of GIFs, like a GIF search: copy, download
  * or share one straight from the grid, or Edit it, which creates a one-clip cut so
  * the editor, captioning and export paths are shared with the paste flow.
  *
@@ -45,7 +45,16 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
   // widening is a deliberate act, for the line that came without a title.
   const [scope, setScope] = useState<Scope>('title')
 
+  const [examples, setExamples] = useState<string[]>([])
+
   const searchingEverything = !titleId || scope === 'everything'
+
+  useEffect(() => {
+    if (disabled) return
+    api<{ lines: string[] }>(`/api/scenes${titleId ? `?titleId=${titleId}` : ''}`)
+      .then(({ lines }) => setExamples(lines))
+      .catch(() => {}) // The box works without them.
+  }, [titleId, disabled])
 
   // The show the ticked scenes belong to, since a cut holds exactly one. Null
   // until the first tick, which is what makes the first pick the one that decides.
@@ -53,8 +62,7 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
     ? (matches[[...picked].sort((a, b) => a - b)[0] ?? -1]?.titleId ?? null)
     : null
 
-  async function search(event: React.FormEvent) {
-    event.preventDefault()
+  async function search(query: string) {
     setSearching(true)
     setError(null)
     // Indexes into a result list mean nothing once the list changes underneath
@@ -145,12 +153,18 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
         </div>
       )}
 
-      <form onSubmit={search} className="flex gap-2">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void search(query)
+        }}
+        className="flex gap-2"
+      >
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="“when he puts his foot on the grill”"
-          aria-label="Describe the moment you want"
+          placeholder="Type a line you remember"
+          aria-label="A line you remember"
           disabled={disabled}
         />
         <Button type="submit" variant="primary" disabled={searching || disabled || !query.trim()}>
@@ -166,6 +180,26 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
             ? 'No match. Try a few words someone says out loud.'
             : 'No match in this show. Try All shows.'}
         </p>
+      )}
+
+      {!matches?.length && examples.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">Lines from your library:</span>
+          {examples.map((line) => (
+            <button
+              key={line}
+              type="button"
+              disabled={searching}
+              onClick={() => {
+                setQuery(line)
+                void search(line)
+              }}
+              className="min-h-11 rounded-full border border-line px-3 text-left sm:min-h-9 text-muted transition-colors hover:border-accent hover:text-ink"
+            >
+              {line}
+            </button>
+          ))}
+        </div>
       )}
 
       {matches && matches.length > 0 && (

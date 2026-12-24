@@ -224,9 +224,33 @@ function lineScope(titleId: string | null, videoIds?: string[]): { sql: string; 
  * ranks as before. bm25 favours short passages, which also gives the tighter GIF.
  */
 function phraseIds(titleId: string | null, queryText: string, k: number, videoIds?: string[]): number[] {
-  const words = queryText.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const words = spokenWords(queryText)
   // One word is a topic, not a quote; `lexicalIds` already decides whether it is rare enough to count.
-  if (words.length < 2) return []
+  return words.length < 2 ? [] : matchIds(`"${words.join(' ')}"`, titleId, k, videoIds)
+}
+
+/** Words the way the keyword index splits them: "you're" is "you" and "re". */
+const spokenWords = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/**
+ * A MATCH expression for a quote remembered slightly wrong: all its words close together, with room for a couple
+ * of extra ones. From five words on, one of them may be wrong or missing.
+ *
+ * Measured on 304,446 film lines (the Cornell movie-dialogs corpus): with one word added or swapped at random the
+ * real line was in the top five 98% of the time, up from 1%. Four words is too few to leave one out: "we have a"
+ * is everywhere. Past twenty it is a pasted paragraph, and the expression grows with the square of the words.
+ */
+function nearQuote(text: string): string | null {
+  const words = spokenWords(text)
+  if (words.length < 3 || words.length > 20) return null
+  const near = (kept: string[]) => `NEAR(${kept.map((word) => `"${word}"`).join(' ')}, ${words.length})`
+  return words.length < 5
+    ? near(words)
+    : words.map((_, left) => near(words.filter((_, i) => i !== left))).join(' OR ')
+}
+
+/** Lines matching a keyword expression, best first. */
+function matchIds(match: string, titleId: string | null, k: number, videoIds?: string[]): number[] {
   const scope = lineScope(titleId, videoIds)
   const rows = getDb()
     .prepare(
@@ -237,12 +261,12 @@ function phraseIds(titleId: string | null, queryText: string, k: number, videoId
         ORDER BY bm25(line_fts)
         LIMIT ?`,
     )
-    .all(`"${words.join(' ')}"`, ...scope.params, k) as { id: number }[]
+    .all(match, ...scope.params, k) as { id: number }[]
   return rows.map((r) => r.id)
 }
 
 /**
- * Line ids for a query, best keyword match first.
+ * Line ids for a query, best keyword match first: near-quotes, then lines with a rare word.
  *
  * `line_fts` is an external-content table over `line`, so this reads the same
  * text the vector index embedded — there is no second copy to drift.
@@ -284,21 +308,10 @@ function lexicalIds(
     return n > 0 && Math.log(total / n) >= LEXICAL_MIN_IDF
   })
 
-  const match = ftsMatchQuery(rare)
-  if (!match) return []
-
-  const rows = db
-    .prepare(
-      `SELECT l.id
-         FROM line_fts
-         JOIN line l ON l.id = line_fts.rowid
-        WHERE line_fts MATCH ? ${scope.sql}
-        ORDER BY bm25(line_fts)
-        LIMIT ?`,
-    )
-    .all(match, ...scope.params, k) as { id: number }[]
-
-  return rows.map((r) => r.id)
+  const found = [nearQuote(queryText), ftsMatchQuery(rare)].flatMap((match) =>
+    match ? matchIds(match, titleId, k, videoIds) : [],
+  )
+  return [...new Set(found)].slice(0, k)
 }
 
 /** Rank lookup, 0-based, for one retrieval list. */

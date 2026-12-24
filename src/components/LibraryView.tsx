@@ -51,7 +51,7 @@ export function LibraryView({
   if (titles.length === 0) {
     return (
       <div className="mx-auto max-w-lg space-y-5 py-12 text-center">
-        <h1 className="text-2xl font-semibold">Find any scene by describing it</h1>
+        <h1 className="text-2xl font-semibold">Find a scene by a quote</h1>
         <p className="text-sm text-muted">Add a few shows to start searching them.</p>
         <Link href="/add" className="inline-block">
           <Button variant="primary">Add shows</Button>
@@ -108,7 +108,8 @@ export function LibraryView({
                     {montage.clipCount === 1 ? 'clip' : 'clips'}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs text-faint">
+                {/* The server's time zone and language can differ from the browser's. */}
+                <span className="shrink-0 text-xs text-faint" suppressHydrationWarning>
                   {new Date(montage.updatedAt).toLocaleDateString()}
                 </span>
               </Link>
