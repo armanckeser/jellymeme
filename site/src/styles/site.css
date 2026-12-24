@@ -1,22 +1,23 @@
-/* Jellymeme's look on top of UI SDK: the app's dark blue-grey base and its orange play mark. */
+/* Jellymeme's look on top of UI SDK. One rule: film frames carry the jokes and the colour, everything around them
+   stays plain. */
 :root {
   color-scheme: dark;
-  --ui-background: oklch(0.16 0.012 265);
-  --ui-foreground: oklch(0.97 0.005 265);
-  --ui-muted: oklch(0.21 0.014 265);
-  --ui-muted-foreground: oklch(0.72 0.018 265);
-  --ui-border: oklch(0.32 0.018 265);
-  --ui-primary: oklch(0.72 0.17 45);
-  --ui-primary-foreground: oklch(0.16 0.012 265);
-  --accent: oklch(0.72 0.17 45);
+  --ui-background: oklch(0.15 0.008 60);
+  --ui-foreground: oklch(0.97 0.006 80);
+  --ui-muted: oklch(0.205 0.01 60);
+  --ui-muted-foreground: oklch(0.76 0.012 75);
+  --ui-border: oklch(0.31 0.012 60);
+  --ui-primary: oklch(0.76 0.16 50);
+  --ui-primary-foreground: oklch(0.17 0.02 50);
+  --ui-radius: 0.7rem;
+  --accent: var(--ui-primary);
 }
 body { margin: 0; background: var(--ui-background); color: var(--ui-foreground); font-family: var(--ui-font-sans); font-size: 1.0625rem; line-height: 1.65; }
-.bar { border-bottom: 1px solid var(--ui-border); }
-.bar > div { max-width: 44rem; margin: 0 auto; padding: 0.9rem 16px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.bar > div { max-width: var(--page, 44rem); box-sizing: border-box; margin: 0 auto; padding: 0 16px; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; text-decoration: none; color: inherit; }
 .brand img { width: 26px; height: 26px; }
-.bar nav { display: flex; gap: 1rem; font-size: 0.9375rem; }
-.bar nav a { color: var(--ui-muted-foreground); text-decoration: none; white-space: nowrap; }
+.bar nav { display: flex; gap: 0.35rem; font-size: 0.9375rem; }
+.bar nav a { display: grid; place-items: center; min-height: 44px; padding: 0 0.6rem; color: var(--ui-muted-foreground); text-decoration: none; white-space: nowrap; }
 .bar nav a:hover, .bar nav a[aria-current] { color: var(--ui-foreground); }
 main { max-width: 44rem; margin: 0 auto; padding: 2rem 16px 3rem; }
 h1 { font-size: clamp(1.8rem, 1.2rem + 3vw, 2.6rem); line-height: 1.12; letter-spacing: -0.01em; }
@@ -24,7 +25,8 @@ h2 { margin-top: 3rem; border-top: 1px solid var(--ui-border); padding-top: 1.5r
 h3 { margin: 1.6rem 0 0.3rem; font-size: 1.1rem; }
 p { margin: 0.4rem 0 0.8rem; }
 a:not([data-slot="button"]) { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
-em { color: var(--ui-muted-foreground); font-style: normal; display: block; }
+/* The plugins guide: "Plugin. Official catalog." on a line of its own. */
+h3 + p > em { color: var(--ui-muted-foreground); font-style: normal; display: block; }
 code { font-family: var(--ui-font-mono); font-size: 0.875em; }
 pre { overflow-x: auto; padding: 0.75rem 1rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-muted); font-size: 0.8125rem; }
 figure { margin: 1.5rem 0; }
@@ -42,4 +44,4 @@ dd { margin: 0; }
 .cards a { display: block; padding: 1rem 1.1rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); text-decoration: none; }
 .cards a:hover { border-color: var(--accent); }
 .cards span { display: block; font-size: 0.9rem; color: var(--ui-muted-foreground); }
-footer.site { max-width: 44rem; margin: 0 auto; padding: 0 16px 3rem; font-size: 0.875rem; color: var(--ui-muted-foreground); }
+footer.site { max-width: var(--page, 44rem); box-sizing: border-box; margin: 0 auto; padding: 0 16px 3rem; font-size: 0.875rem; color: var(--ui-muted-foreground); }

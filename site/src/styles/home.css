@@ -1,0 +1,87 @@
+/* The home page only. */
+:root { --page: 1072px; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body { overflow-x: clip; line-height: 1.55; }
+main { max-width: var(--page); box-sizing: border-box; padding-top: 0; }
+main * { box-sizing: border-box; }
+h1 { margin: 1.5rem 0 0.4rem; font-size: clamp(2.1rem, 1.1rem + 4vw, 3.6rem); line-height: 1.04; letter-spacing: -0.032em; font-weight: 750; text-align: center; text-wrap: balance; }
+h2 { margin: 0 0 0.5rem; padding: 0; border: 0; font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.1rem); line-height: 1.12; letter-spacing: -0.022em; text-wrap: balance; }
+h3 { margin: 0 0 0.25rem; font-size: 1.125rem; letter-spacing: -0.01em; }
+p { margin: 0 0 1rem; text-wrap: pretty; }
+section { margin-top: clamp(3.75rem, 3rem + 3.5vw, 5.75rem); }
+.lede { text-align: center; text-wrap: balance; font-size: 1.1875rem; margin-bottom: 1.4rem; }
+.quiet { color: var(--ui-muted-foreground); }
+.small { font-size: 0.875rem; }
+
+/* A film frame with a burned-in caption, sized from the frame's own width. */
+.frame { position: relative; overflow: hidden; border-radius: var(--ui-radius); background: #000; container-type: inline-size; aspect-ratio: 2.24; margin: 0; }
+.frame :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.cap { position: absolute; inset: auto 4% 7%; text-align: center; font: 700 clamp(15px, 5.6cqi, 46px)/1.12 Arial, var(--ui-font-sans); color: #fff; -webkit-text-stroke: 0.17em #000; paint-order: stroke fill; letter-spacing: -0.005em; text-wrap: balance; }
+
+/* The demo */
+.stage { position: relative; width: min(100%, 860px); margin-inline: auto; }
+.glow { position: absolute; inset: -8% -14%; z-index: -1; filter: blur(70px) saturate(1.6); opacity: 0.6; border-radius: 40%; background: linear-gradient(90deg, var(--a), var(--b), var(--c)); }
+.stage .frame { border-radius: 1rem; box-shadow: 0 24px 60px -20px #000c; }
+.stage .cap { bottom: 14%; }
+.stage video { transition: opacity 0.2s 0.25s; }
+.stage .loading video { opacity: 0.45; }
+.pause { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 99px; background: none; color: #fff; cursor: pointer; }
+.pause svg { width: 30px; height: 30px; padding: 6px; border-radius: 99px; background: #0009; fill: currentColor; }
+.pause .on-pause, .paused .pause .on-play { display: none; }
+.paused .pause .on-pause { display: inline; }
+.ask { position: relative; display: flex; gap: 0.5rem; width: min(100% - 32px, 660px); margin: -34px auto 0; padding: 0.5rem; border-radius: 1rem; background: var(--ui-background); border: 1px solid var(--ui-border); box-shadow: 0 10px 30px -10px #000; }
+.ask:focus-within { border-color: var(--ui-primary); }
+.ask ui-input { flex: 1; min-width: 0; display: flex; }
+.ask input { flex: 1; min-width: 0; height: 52px; border: 0; background: none; color: inherit; font: 500 1.1875rem var(--ui-font-sans); padding: 0 0.8rem; outline: none; box-shadow: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.2rem; border-radius: 0.7rem; font: 650 1rem var(--ui-font-sans); text-decoration: none; cursor: pointer; }
+.ask .btn { min-height: 52px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.chips button { min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 1px solid var(--ui-border); background: color-mix(in oklab, var(--ui-background) 75%, transparent); color: var(--ui-foreground); font: 500 0.9688rem var(--ui-font-sans); cursor: pointer; }
+.acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; margin: 1.3rem 0 0.3rem; }
+.note { text-align: center; margin: 0.6rem 0 0; color: var(--ui-muted-foreground); }
+.thanks { color: var(--ui-foreground); }
+
+.two { display: grid; gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
+.two.top { align-items: start; }
+.two.top .frame { margin: 0.9rem 0 1.1rem; }
+.two > *, .three > * { min-width: 0; }
+.three { display: grid; gap: 1.75rem 1.25rem; margin-top: 1.4rem; }
+.three .frame { margin-bottom: 0.9rem; aspect-ratio: 1.9; }
+.reel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; aspect-ratio: 1.9; margin-bottom: 0.9rem; }
+.reel .frame { aspect-ratio: auto; border-radius: 6px; margin: 0; }
+.reel .cap { font-size: 11cqi; bottom: 6%; }
+.cmd { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; border: 1px solid var(--ui-border); border-radius: 0.8rem; background: var(--ui-muted); padding: 0.5rem 0.5rem 0.5rem 1rem; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.cmd .btn { min-height: 44px; }
+details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-decoration-color: var(--ui-primary); text-underline-offset: 3px; font-size: 0.9375rem; }
+.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.plain li { padding-top: 0.6rem; border-top: 1px solid var(--ui-border); }
+.guides { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; }
+.guides a { display: flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 56px; border-top: 1px solid var(--ui-border); text-decoration: none; }
+.last { text-align: center; }
+.last .frame { aspect-ratio: 2.6; border-radius: 1rem; }
+.films h2 { font-size: 1.0625rem; letter-spacing: 0; }
+.films ul { padding: 0; margin: 0 0 1rem; list-style: none; }
+
+@media (hover: hover) {
+  .chips button:hover { border-color: var(--ui-primary); }
+  .guides a:hover { color: var(--ui-primary); }
+}
+@media (min-width: 760px) {
+  .two { grid-template-columns: 1fr 1fr; }
+  .three { grid-template-columns: repeat(3, 1fr); }
+  .guides { grid-template-columns: 1fr 1fr; column-gap: 2.5rem; }
+}
+@media (max-width: 759px) {
+  h1 { margin-top: 1rem; }
+  .lede { font-size: 1.0625rem; margin-bottom: 1.1rem; }
+  .stage .frame { aspect-ratio: 1.45; }
+  .stage .cap { font-size: 7.6cqi; bottom: 20%; }
+  .ask { width: calc(100% - 16px); }
+  .ask input { font-size: 1.0625rem; padding: 0 0.6rem; }
+  .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .chips button { white-space: nowrap; }
+  .last .frame { aspect-ratio: 1.6; }
+  .two.top { row-gap: 3.75rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .stage video { transition: none; } }

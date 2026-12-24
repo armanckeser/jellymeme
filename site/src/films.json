@@ -1,0 +1,38 @@
+{
+  "tears": {
+    "title": "Tears of Steel",
+    "by": "Blender Foundation",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm",
+    "subtitles": "https://commons.wikimedia.org/wiki/TimedText:Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.en.srt",
+    "height": 214
+  },
+  "sprite": {
+    "title": "Sprite Fright",
+    "by": "Blender Studio",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Sprite_Fright_-_Blender_Open_Movie-full_movie.webm",
+    "subtitles": "https://commons.wikimedia.org/wiki/TimedText:Sprite_Fright_-_Blender_Open_Movie-full_movie.webm.en.srt",
+    "height": 202
+  },
+  "cosmos": {
+    "title": "Cosmos Laundromat",
+    "by": "Blender Foundation",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm",
+    "subtitles": "https://commons.wikimedia.org/wiki/TimedText:Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm.en.srt",
+    "height": 202
+  },
+  "elephants": {
+    "title": "Elephants Dream",
+    "by": "Blender Foundation / Netherlands Media Art Institute",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "source": "https://commons.wikimedia.org/wiki/File:Elephants_Dream_(2006).webm",
+    "subtitles": "https://commons.wikimedia.org/wiki/TimedText:Elephants_Dream_(2006).webm.en.srt",
+    "height": 270
+  }
+}

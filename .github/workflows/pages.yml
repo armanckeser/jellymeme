@@ -30,6 +30,17 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
+      # The home page's 270 GIFs. Remade only when a clip, a line or the script changes.
+      - uses: actions/cache@v6
+        id: gifs
+        with:
+          path: site/public/gif
+          key: gifs-${{ hashFiles('site/public/clips/**', 'site/src/clips.json', 'site/src/films.json', 'site/scripts/gifs.mjs') }}
+      - if: steps.gifs.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg gifsicle fonts-liberation > /dev/null
+          node site/scripts/gifs.mjs
       - run: npm ci && npm run build
         working-directory: site
       - uses: actions/upload-pages-artifact@v3

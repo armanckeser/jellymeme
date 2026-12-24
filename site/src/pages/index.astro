@@ -1,44 +1,234 @@
 ---
+// The home page. Its one rule: the film frames carry the jokes and the colour, everything around them stays plain.
+// The search box works in the browser on src/clips.json; scripts/clips.mjs and scripts/gifs.mjs make the media.
 import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
-import InstallAndStar from "../components/InstallAndStar.astro";
+import "../styles/home.css";
+import clips from "../clips.json";
+import films from "../films.json";
 
 const guides = (await getCollection("guides")).sort((a, b) => a.data.order - b.data.order);
+const first = clips.find((clip) => clip.id === "this-is-pretty-freaky")!;
+const examples = ["it's a trap", "this is pretty freaky", "what the hell are those", "freaked out by a robot hand", "we'd be famous"];
+const repo = "https://github.com/armanckeser/jellymeme";
+const command = "docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d";
 ---
-<Base title="Jellymeme: Giphy for your Jellyfin library" description="Search your Jellyfin subtitles by quote or rough description, then export a captioned GIF, clip or still. Free, self-hosted, AGPL-3.0." path="/">
+<Base title="Jellymeme: Giphy for your Jellyfin library" description="Type a line you remember from your movies and shows, and get the GIF. Free and self-hosted, for Jellyfin." path="/">
 <h1>Giphy for your Jellyfin library</h1>
-<p class="lede">Type a line you remember, or describe what the characters talk about. Jellymeme finds the scene in your subtitles, lets you trim and caption the clip, and exports a GIF, video or still.</p>
-<div class="cta">
-<ui-button><a data-variant="solid" href="https://github.com/armanckeser/jellymeme">Star Jellymeme on GitHub</a></ui-button>
-<ui-button><a href="#install">Install</a></ui-button>
-</div>
-<figure>
-<video src="/film.mp4" poster="/film.jpg" width="1280" height="720" autoplay loop muted playsinline controls aria-label="Typing &quot;what the hell is that&quot; into Jellymeme: a grid of matching GIFs fills in, one is hovered, its link copied, and the GIF plays large"></video>
-<figcaption>The search "what the hell is that", from typing to a GIF link. Unmute for sound. <i>Tears of Steel</i>, <i>Elephants Dream</i>, <i>Cosmos Laundromat</i> and <i>Sprite Fright</i> © Blender Foundation / Blender Studio, CC BY.</figcaption>
+<p class="lede">Type a line you remember and get the GIF. Jellymeme runs on your own server.</p>
+
+<div id="demo">
+<div class="stage">
+<div class="glow" style={`--a:#${first.glow.slice(0, 6)};--b:#${first.glow.slice(6, 12)};--c:#${first.glow.slice(12)}`}></div>
+<figure class="frame">
+<video src={`/clips/${first.id}.mp4`} poster="/home/freaky.webp" loop muted playsinline preload="auto" aria-hidden="true"></video>
+<figcaption class="cap">{first.line}</figcaption>
+<button class="pause" type="button" aria-label="Pause the clip"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on-play" d="M7 5h4v14H7zM13 5h4v14h-4z"/><path class="on-pause" d="M8 5l11 7-11 7z"/></svg></button>
 </figure>
+</div>
+<form class="ask" role="search">
+<ui-input><input type="search" name="q" value="this is pretty freaky" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="A line from one of the four films"></ui-input>
+<ui-button><button class="btn" type="submit" data-variant="solid">Find it</button></ui-button>
+</form>
+<p class="note" role="status">This demo searches {clips.length} lines from four free Blender films.</p>
+<ul class="chips" aria-label="Lines to try">{examples.map((line) => <li><button type="button">{line}</button></li>)}</ul>
+<div class="acts">
+<ui-button><a class="btn download" href={`/gif/${first.id}.gif`} download={`${first.id}.gif`}>Download the GIF</a></ui-button>
+<ui-button><button class="btn copy" type="button">Copy link</button></ui-button>
+</div>
+<p class="note thanks" hidden>To find Jellymeme again later, <a href={repo}>star the repo on GitHub</a>.</p>
+<p class="note small credit"></p>
+</div>
 
-<h2>What you can do</h2>
-<ul>
-<li>Paraphrase a line. Search goes by meaning and covers spoken dialogue, so silent gags won't show up.</li>
-<li>Search a catchphrase, tick several matches from one show and join the clips into one video.</li>
-<li>Pick a show, paste a list of moments and get a montage with one clip per line.</li>
-<li>Burn in the real subtitles or your own meme caption.</li>
-<li>Point Giphy bot code at your server: Jellymeme answers Giphy's search API from your own library.</li>
+<section class="two" id="install">
+<div>
+<h2>Now search your own shows</h2>
+<p class="quiet">Jellymeme is one container. Start the container, open <code>http://your-server:8080</code>, sign in with your Jellyfin account and pick some shows. On a laptop, these four films were ready to search in 12 seconds.</p>
+<div class="cmd"><code>{command}</code><ui-button><button class="btn" data-variant="solid" data-copy={command}>Copy</button></ui-button></div>
+<p class="small quiet">Needs Docker Compose 2.34 or newer. If Compose asks to proceed, press Enter. If other people can reach your server, put <code>AUTH_PASSWORD=your-password</code> in front of the command.</p>
+<details><summary>Use plain Docker, Umbrel, CasaOS or Portainer instead</summary>
+<pre><code>docker run -d --name jellymeme --restart unless-stopped \
+  -p 8080:8080 -v jellymeme-data:/data \
+  -e AUTH_PASSWORD=change-me \
+  ghcr.io/armanckeser/jellymeme:latest</code></pre>
+<p class="small quiet">To install from Umbrel, CasaOS, Cosmos, Runtipi or Portainer, add the catalog address <a href={`${repo}#install`}>from the README</a>.</p>
+</details>
+</div>
+<figure class="frame"><img src="/home/thats-it.webp" width="720" height="302" loading="lazy" alt="A sheep alone on a cliff at sunset"><figcaption class="cap">That's it?</figcaption></figure>
+</section>
+
+<section>
+<h2>What you can make</h2>
+<div class="three">
+<div><figure class="frame"><img src="/home/trap.webp" width="720" height="404" loading="lazy" alt="A man in a red vest shouts in a green tunnel"><figcaption class="cap">No! Emo! It's a trap!</figcaption></figure>
+<h3>Use the real line</h3><p class="quiet">The subtitles go on the GIF, timed to the words.</p></div>
+<div><figure class="frame"><img src="/home/mtv.webp" width="720" height="302" loading="lazy" alt="A camper proudly holds up a green box while friends look on"><figcaption class="cap">me showing guests my Jellyfin server</figcaption></figure>
+<h3>Write your own</h3><p class="quiet">Swap the subtitle for your caption.</p></div>
+<div><div class="reel">
+<div class="frame"><img src="/home/jerk.webp" width="720" height="322" loading="lazy" alt="A giant robot"><span class="cap">You're a jerk, Thom!</span></div>
+<div class="frame"><img src="/home/hand.webp" width="720" height="322" loading="lazy" alt="Two people argue on a bridge"><span class="cap">my robot hand?</span></div>
+<div class="frame"><img src="/home/worry.webp" width="720" height="322" loading="lazy" alt="A robot fills a street"><span class="cap">Nothing to worry about.</span></div></div>
+<h3>Paste a list</h3><p class="quiet">Drop in a "best moments" thread. Each line becomes a clip in one video.</p></div>
+</div>
+</section>
+
+<section class="two top">
+<div>
+<h2>Is Jellymeme safe for my server?</h2>
+<figure class="frame"><img src="/home/absolutely.webp" width="720" height="302" loading="lazy" alt="A mushroom sprite spreads its arms"><figcaption class="cap">Absolutely.</figcaption></figure>
+<ul class="plain">
+<li>You sign in with your Jellyfin account. Jellymeme sees only the libraries that account can open.</li>
+<li>You mount no media folders and need no GPU. Your searches and clips stay on your server.</li>
+<li>Keep Jellymeme on your home network or a VPN. To open Jellymeme from outside, use a reverse proxy with HTTPS and set a password.</li>
 </ul>
-
-<h2>Before you install</h2>
-<ul>
-<li>You need English text subtitles. Image-based PGS and VobSub tracks are skipped.</li>
-<li>Developed and tested on Jellyfin 10.11 and 12. The README lists 10.9 as the minimum.</li>
-<li>You sign in with your Jellyfin account and see only the libraries that account can open.</li>
-<li>Jellymeme talks to Jellyfin over HTTP, so no media folders need mounting.</li>
-<li>Keep the app off the open internet: use your LAN, a VPN or an HTTPS reverse proxy.</li>
+</div>
+<div>
+<h2>What can't Jellymeme find?</h2>
+<figure class="frame"><img src="/home/nothing.webp" width="720" height="404" loading="lazy" alt="Two ghostly green figures in the dark"><figcaption class="cap">No, nothing at all.</figcaption></figure>
+<ul class="plain">
+<li>Silent gags. Search covers what people say.</li>
+<li>Files without English text subtitles. Jellymeme can't read picture subtitles (PGS or VobSub) or transcribe audio.</li>
+<li>Anything on Jellyfin older than 10.9.</li>
 </ul>
+</div>
+</section>
 
+<section id="guides">
 <h2>Guides</h2>
-<ul class="cards">
-{guides.map((g) => <li><a href={`/guides/${g.id}/`}>{g.data.h1}<span>{g.data.card}</span></a></li>)}
-</ul>
+<ul class="guides">{guides.map((g) => <li><a href={`/guides/${g.id}/`}>{g.data.h1}<span aria-hidden="true">→</span></a></li>)}</ul>
+</section>
 
-<InstallAndStar />
+<section class="last">
+<figure class="frame"><img src="/home/regret.webp" width="720" height="302" loading="lazy" alt="A man in a suit kneels in front of a sheep"><figcaption class="cap">You will not regret this.</figcaption></figure>
+<div class="acts">
+<ui-button><a class="btn" data-variant="solid" href="#install">Install Jellymeme</a></ui-button>
+<ui-button><a class="btn" href={repo}>Star on GitHub</a></ui-button>
+</div>
+</section>
+
+<section class="films small quiet" id="films">
+<h2>Film credits</h2>
+<p>The clips and GIFs on this page are trimmed and captioned, under the same license as the film. To reuse a clip or GIF, keep the credit, link to the license and say the footage was changed. Share <i>Cosmos Laundromat</i> GIFs, and anything you make from them, under the same license. Jellymeme adds no credit line to GIFs from your own library.</p>
+<ul>{Object.values(films).map((film) => <li><a href={film.source}><i>{film.title}</i></a> © {film.by}, <a href={film.licenseUrl}>{film.license}</a> (<a href={film.subtitles}>subtitles</a>)</li>)}</ul>
+<p>Subtitles from Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</section>
 </Base>
+
+<script>
+import clips from "../clips.json";
+import films from "../films.json";
+import { lineSearch } from "../search";
+
+const demo = document.getElementById("demo")!;
+const $ = <T extends Element = HTMLElement>(selector: string) => demo.querySelector<T>(selector)!;
+const frame = $(".frame"), caption = $(".cap"), glow = $(".glow"), pause = $(".pause");
+const form = $<HTMLFormElement>("form"), input = $<HTMLInputElement>("input"), chips = $(".chips");
+const download = $<HTMLAnchorElement>(".download"), copy = $(".copy");
+const note = $(".note"), thanks = $(".thanks"), credit = $(".credit");
+
+const search = lineSearch(clips.map((clip) => clip.line));
+const examples = [...chips.querySelectorAll("button")].map((button) => button.textContent!);
+const NOTHING = clips.findIndex((clip) => clip.id === "no-nothing-at-all");
+let video = $<HTMLVideoElement>("video");
+let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setPlaying(on: boolean) {
+  playing = on;
+  frame.classList.toggle("paused", !on);
+  pause.setAttribute("aria-label", on ? "Pause the clip" : "Play the clip");
+  if (on) video.play().catch(() => {});
+  else video.pause();
+}
+
+function show(index: number) {
+  const clip = clips[index];
+  const film = films[clip.film as keyof typeof films];
+  // The new clip replaces the old one once it can be drawn, so the frame never goes black.
+  if (!video.src.endsWith(`/${clip.id}.mp4`)) {
+    const next = video.cloneNode() as HTMLVideoElement;
+    next.removeAttribute("poster");
+    next.muted = true;
+    next.src = `/clips/${clip.id}.mp4`;
+    frame.classList.add("loading");
+    const old = video;
+    video = next;
+    next.addEventListener("loadeddata", () => {
+      if (video !== next) return;
+      frame.querySelectorAll("video").forEach((other) => other.remove());
+      frame.prepend(next);
+      caption.textContent = clip.line;
+      frame.classList.remove("loading");
+      setPlaying(playing);
+    }, { once: true });
+    next.addEventListener("error", () => {
+      if (video !== next) return;
+      video = old;
+      frame.classList.remove("loading");
+      note.textContent = "That clip did not load. Check your connection and try again.";
+    }, { once: true });
+    next.load();
+  }
+  ["--a", "--b", "--c"].forEach((name, i) => glow.style.setProperty(name, `#${clip.glow.slice(i * 6, i * 6 + 6)}`));
+  download.href = `/gif/${clip.id}.gif`;
+  download.download = `${clip.id}.gif`;
+  copy.dataset.copy = new URL(download.href).href;
+  const time = `${Math.floor(clip.at / 60)}:${String(clip.at % 60).padStart(2, "0")}`;
+  const license = Object.assign(document.createElement("a"), { href: film.licenseUrl, textContent: film.license });
+  credit.replaceChildren(`${film.title}, ${time}. © ${film.by}, `, license);
+}
+
+function offer(lines: string[]) {
+  chips.replaceChildren(...lines.map((line) => {
+    const item = document.createElement("li");
+    item.append(Object.assign(document.createElement("button"), { type: "button", textContent: line }));
+    return item;
+  }));
+  chips.scrollLeft = 0;
+}
+
+function find(query: string) {
+  if (!query.trim()) return input.focus();
+  const [best, ...others] = search(query, 12);
+  thanks.hidden = true;
+  if (!best) {
+    show(NOTHING);
+    offer(examples);
+    note.textContent = "No line in this demo has those words. The app also searches by meaning. Try one of these:";
+    return;
+  }
+  show(best.index);
+  const seen = new Set([clips[best.index].line]);
+  const more = others.map((match) => clips[match.index].line).filter((line) => line.length < 60 && !seen.has(line) && seen.add(line)).slice(0, 4);
+  offer(more.length ? more : examples.filter((line) => line !== query));
+  note.textContent = best.sure
+    ? more.length ? "Other lines that match:" : "That is the only line that matches. Try one of these:"
+    : "No exact match in this demo. This is the closest line.";
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  input.blur(); // Puts a phone's keyboard away, so the clip is in view.
+  find(input.value);
+});
+chips.addEventListener("click", (event) => {
+  const line = (event.target as Element).closest("button")?.textContent;
+  if (!line) return;
+  input.value = line;
+  find(line);
+});
+pause.addEventListener("click", () => setPlaying(!playing));
+download.addEventListener("click", () => (thanks.hidden = false));
+copy.addEventListener("click", () => (thanks.hidden = false));
+
+document.addEventListener("click", async (event) => {
+  const button = (event.target as Element).closest<HTMLButtonElement>("[data-copy]");
+  if (!button) return;
+  await navigator.clipboard.writeText(button.dataset.copy!);
+  const label = button.dataset.label ??= button.textContent!;
+  button.textContent = "Copied";
+  setTimeout(() => (button.textContent = label), 2000);
+});
+
+show(clips.findIndex((clip) => clip.id === "this-is-pretty-freaky"));
+setPlaying(playing);
+</script>

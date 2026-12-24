@@ -8,8 +8,7 @@
 
 <p align="center">
   <img src="img/film.gif" alt="Typing &quot;what the hell is that&quot; into Jellymeme: a grid of matching GIFs from four Blender films fills in, one is hovered, its link copied, and the GIF plays large" width="640" />
-  <br><sub>16 seconds, from search to a GIF link. <a href="https://jellymeme.armanckeser.com/film.mp4">Watch with sound</a>. Films © Blender Foundation / Blender Studio, CC BY.</sub>
-  <br><sub>8 seconds, made from one sentence: "when he admits the robot hand freaks him out". <i>Tears of Steel</i> © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</sub>
+  <br><sub>16 seconds, from search to a GIF link. <a href="https://jellymeme.armanckeser.com/film.mp4">Watch with sound</a>, or <a href="https://jellymeme.armanckeser.com/">try the search in your browser</a>. Four Blender films, <a href="#legal">credits below</a>.</sub>
 </p>
 
 <p align="center">
@@ -39,6 +38,8 @@ One command, no clone (Compose 2.34+), amd64 or arm64:
 ```bash
 docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d
 ```
+
+If Compose lists the settings and asks to proceed, press Enter.
 
 Older Compose, or plain Docker:
 
@@ -318,10 +319,13 @@ made, endorsed or supported by the Jellyfin project, and does not use the Jellyf
 | [sqlite-vec](https://github.com/asg017/sqlite-vec) | MIT / Apache-2.0 | npm |
 | [better-sqlite3](https://github.com/WiseLibs/better-sqlite3), [Next.js](https://github.com/vercel/next.js), React | MIT | npm |
 
-**Media in this README** comes from the Blender Foundation open movie
-[*Tears of Steel*](https://mango.blender.org/), © Blender Foundation,
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), run through Jellymeme unmodified
-apart from the trim and the burned-in official subtitles.
+**Film clips** in this README and on [jellymeme.armanckeser.com](https://jellymeme.armanckeser.com/) are
+trimmed and captioned, and each clip keeps its film's license:
+*Tears of Steel* © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/);
+*Sprite Fright* © Blender Studio, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+*Cosmos Laundromat* © Blender Foundation, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/);
+*Elephants Dream* © Blender Foundation / Netherlands Media Art Institute,
+[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/).
 
 **Test fixtures.** The two comment threads under `src/lib/montage/*.fixture.txt` keep a real
 Reddit thread's layout — usernames, timestamps, vote counts, ads, reply buttons — because the

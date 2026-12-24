@@ -16,7 +16,7 @@
       oklch(0.552 0.224 25.5),
       oklch(0.712 0.181 22.8)
     );
-    --ui-ring: light-dark(oklch(0.913 0 0), oklch(0.333 0 0));
+    --ui-ring: light-dark(oklch(0.55 0 0), oklch(0.62 0 0));
     --ui-ring-border: light-dark(oklch(0.55 0 0), oklch(0.62 0 0));
     --ui-overlay: light-dark(oklch(1 0 0 / 0.7), oklch(0 0 0 / 0.7));
     --ui-shadow:
@@ -127,8 +127,10 @@
 
   [data-slot="visually-hidden"] {
     position: absolute;
+    inset: 0;
     width: 1px;
     height: 1px;
+    margin: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -593,6 +595,21 @@
     }
   }
 
+  /* Without step buttons, the field is the whole control, like a year or an amount. */
+  [data-slot="number-input-group"]:not(
+      :has(
+        [data-slot="number-input-decrement"],
+        [data-slot="number-input-increment"]
+      )
+    )
+    [data-slot="number-input-control"] {
+    flex: 1;
+    min-width: 0;
+    margin-inline: 0;
+    border-radius: var(--ui-radius);
+    text-align: start;
+  }
+
   :is(
       [data-slot="input"],
       [data-slot="textarea"],
@@ -618,14 +635,12 @@
     color: var(--ui-primary-foreground);
     font: inherit;
     cursor: pointer;
+    /* A shown indicator would move the baseline and shift a label around it. */
+    contain: layout;
 
     &[data-disabled] {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-
-    &[data-invalid] {
-      border-color: var(--ui-destructive);
     }
   }
 
@@ -683,6 +698,16 @@
       opacity: 0.5;
       cursor: not-allowed;
     }
+  }
+
+  /* After the checked colors, so an invalid control shows it either way. A field marks a radio group, not its radios. */
+  :is(
+    [data-slot="checkbox"],
+    [data-slot="radio"],
+    [data-slot="switch"]
+  )[data-invalid],
+  [data-slot="radio-group"][data-invalid] [data-slot="radio"] {
+    border-color: var(--ui-destructive);
   }
 
   [data-slot="switch-thumb"] {
@@ -1012,7 +1037,10 @@
     [data-slot="menu-checkbox-item"],
     [data-slot="menu-radio-item"],
     [data-slot="select-item"],
+    [data-slot="select-select-all"],
     [data-slot="combobox-item"],
+    [data-slot="combobox-select-all"],
+    [data-slot="combobox-create"],
     [data-slot="autocomplete-item"],
     [data-slot="command-item"],
     [data-slot="listbox-item"],
@@ -1031,6 +1059,13 @@
 
     &[data-highlighted] {
       background: var(--ui-muted);
+    }
+
+    /* The fill alone is too faint, so keyboard use outlines the item. An open submenu's trigger keeps its fill while focus is inside. */
+    &:focus-visible:not([data-modality="pointer"] *),
+    [data-modality="keyboard"] &[data-highlighted]:not([data-open], :focus) {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: -2px;
     }
 
     &[data-disabled] {
@@ -1234,6 +1269,10 @@
 
     &:is(:hover, [data-open], [data-current]) {
       background: var(--ui-muted);
+    }
+
+    &[data-current] {
+      box-shadow: inset 0 -2px var(--ui-ring);
     }
   }
 
@@ -1449,6 +1488,31 @@
     }
   }
 
+  /* A viewport scrolls the whole dialog over the page, so the dialog grows as tall as its content. */
+  [data-slot="dialog-viewport"][data-presentation="dialog"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: none;
+
+    & [data-slot="dialog-content"][data-viewport] {
+      position: static;
+      flex: none;
+      max-height: none;
+      overflow-y: visible;
+    }
+  }
+
   [data-slot="drawer-content"] {
     position: relative;
     display: flex;
@@ -1522,6 +1586,28 @@
     &[data-side="right"]::after {
       left: 100%;
     }
+  }
+
+  /* Copies of a sheet's background below it cover the gap a drag past its
+     largest snap point opens, close enough to meet a sheet one item tall. A
+     shadow, since the sheet's own scrolling would clip an ::after. */
+  :is(
+      [data-slot="menu-content"],
+      [data-slot="select-content"],
+      [data-slot="combobox-content"],
+      [data-slot="autocomplete-content"],
+      [data-slot="popover-content"],
+      [data-slot="date-picker-content"],
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    )[data-presentation="sheet"]:not([data-nested]) {
+    border-bottom: 0;
+    box-shadow:
+      0 1.5rem 0 var(--ui-background),
+      0 3rem 0 var(--ui-background),
+      0 4.5rem 0 var(--ui-background),
+      0 6rem 0 var(--ui-background),
+      var(--ui-shadow);
   }
 
   :is(
@@ -1885,6 +1971,11 @@
       color: var(--ui-foreground);
       outline: none;
     }
+
+    /* The group dims itself when its field is disabled. */
+    & :is([data-slot="input"], [data-slot="textarea"]) {
+      opacity: 1;
+    }
   }
 
   [data-slot="password-input-control"] {
@@ -1975,10 +2066,11 @@
       }
     }
 
+    /* The last button's end margin gives back the step its start margin takes beyond its width. */
     & > [data-slot="date-picker-trigger"],
     & > * > [data-slot="date-picker-trigger"] {
       position: relative;
-      margin-inline-start: calc(var(--ui-spacing) * -7);
+      margin-inline: calc(var(--ui-spacing) * -7) var(--ui-spacing);
     }
 
     &:has([data-slot="date-picker-clear"]) {
@@ -1998,6 +2090,13 @@
         margin-inline-start: 0;
       }
 
+      &:not(:has([data-slot="date-picker-trigger"])) {
+        & > [data-slot="date-picker-clear"],
+        & > * > [data-slot="date-picker-clear"] {
+          margin-inline: calc(var(--ui-spacing) * -7) var(--ui-spacing);
+        }
+      }
+
       /* Written trigger first, the trigger takes the offset and the clear button follows it. */
       &:has(
         > :is([data-slot="date-picker-trigger"], ui-date-picker-trigger)
@@ -2005,12 +2104,12 @@
       ) {
         & > [data-slot="date-picker-trigger"],
         & > * > [data-slot="date-picker-trigger"] {
-          margin-inline-start: calc(var(--ui-spacing) * -13);
+          margin-inline: calc(var(--ui-spacing) * -13) 0;
         }
 
         & > [data-slot="date-picker-clear"],
         & > * > [data-slot="date-picker-clear"] {
-          margin-inline-start: 0;
+          margin-inline: 0 var(--ui-spacing);
         }
       }
     }
@@ -2299,6 +2398,15 @@
       grid-column: 1 / -1;
     }
 
+    /* A header that wraps the buttons and heading, like the default one, still lays them out in a row.
+       Web components keep each button in its own element. */
+    &
+      > :has(> :is([data-slot="calendar-previous"], ui-calendar-previous)):has(
+        > :is([data-slot="calendar-next"], ui-calendar-next)
+      ) {
+      display: contents;
+    }
+
     &[data-disabled] {
       opacity: 0.5;
     }
@@ -2395,6 +2503,9 @@
     &[data-range-middle] {
       border-radius: 0;
       background: var(--ui-muted);
+      box-shadow:
+        inset 0 2px var(--ui-ring),
+        inset 0 -2px var(--ui-ring);
     }
 
     &:is(
@@ -2452,6 +2563,15 @@
         [data-slot="calendar-next"]
       ) {
       grid-column: 1 / -1;
+    }
+
+    /* A header that wraps the buttons and heading, like the default one, still lays them out in a row.
+       Web components keep each button in its own element. */
+    &
+      > :has(> :is([data-slot="calendar-previous"], ui-calendar-previous)):has(
+        > :is([data-slot="calendar-next"], ui-calendar-next)
+      ) {
+      display: contents;
     }
 
     & [data-slot="calendar"] {
@@ -3302,6 +3422,7 @@
   }
 
   [data-slot="toast"] {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3343,19 +3464,33 @@
     padding-inline: calc(var(--ui-spacing) * 2.5);
   }
 
-  /* Shows only after 150ms and stays at least 300ms, so a quick action never flickers. */
-  :where(
-    button[data-slot],
-    [data-slot][role="menuitem"],
-    [data-slot][role="option"]
-  ) {
-    transition: filter 0s linear 0.3s;
+  /* Runs out with the toast's timer, and stops while the timer is paused. */
+  [data-slot="toast-progress"] {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--ui-muted-foreground);
+    animation: ui-toast-progress var(--toast-duration) linear forwards;
+
+    &[data-paused] {
+      animation-play-state: paused;
+    }
   }
 
+  @keyframes ui-toast-progress {
+    to {
+      width: 0;
+    }
+  }
+
+  /* Shows only after 150ms, so a quick action never flickers. A delay on the
+     element itself would also hold back a hover transition of the author's. */
   [data-slot][data-pending] {
     filter: opacity(0.6);
     cursor: progress;
-    transition-delay: 0.15s;
+    transition: filter 0s linear 0.15s;
   }
 
   /* Touch: inputs at 16px stop iOS from zooming on focus, and small targets get a 44px hit area. */
@@ -3379,7 +3514,10 @@
       [data-slot="menu-checkbox-item"],
       [data-slot="menu-radio-item"],
       [data-slot="select-item"],
+      [data-slot="select-select-all"],
       [data-slot="combobox-item"],
+      [data-slot="combobox-select-all"],
+      [data-slot="combobox-create"],
       [data-slot="autocomplete-item"],
       [data-slot="command-item"],
       [data-slot="listbox-item"],

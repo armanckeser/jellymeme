@@ -5,7 +5,10 @@
   "scripts": {
     "build": "astro build",
     "dev": "astro dev",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "clips": "node scripts/clips.mjs",
+    "gifs": "node scripts/gifs.mjs"
   },
   "dependencies": {
     "astro": "^7.4.14"
