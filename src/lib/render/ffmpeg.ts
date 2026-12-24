@@ -108,10 +108,16 @@ function crashed(signal: string | null | undefined): string | null {
 }
 
 export async function ffmpeg(args: string[]): Promise<string> {
+  const once = () =>
+    ffmpegGate(() => run(FFMPEG, ['-nostdin', '-hide_banner', '-y', ...args], { maxBuffer: MAX_BUFFER }))
   try {
-    const { stderr } = await ffmpegGate(() =>
-      run(FFMPEG, ['-nostdin', '-hide_banner', '-y', ...args], { maxBuffer: MAX_BUFFER }),
-    )
+    // A second try when Jellyfin answers 5xx: two transcodes that start together on a fresh Jellyfin collide
+    // over a marker file and one gets a 500, which would leave a hole in someone's first search.
+    const { stderr } = await once().catch(async (error: { stderr?: string }) => {
+      if (!/Server returned 5\w\w/.test(error.stderr ?? '')) throw error
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      return once()
+    })
     return stderr
   } catch (error) {
     const err = error as { stderr?: string; message: string; signal?: string | null }
@@ -409,9 +415,10 @@ export async function toStill(
   outputPath: string,
   options: { frameMs: number; maxWidth: number; jpeg: boolean },
 ): Promise<void> {
+  // No seek for the first frame: on a live Jellyfin transcode, `-ss 0` makes ffmpeg drop every frame and
+  // exit 0 with no file.
   const args = [
-    '-ss',
-    (options.frameMs / 1000).toFixed(3),
+    ...(options.frameMs > 0 ? ['-ss', (options.frameMs / 1000).toFixed(3)] : []),
     '-i',
     inputPath,
     '-frames:v',

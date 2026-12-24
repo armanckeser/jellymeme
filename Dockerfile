@@ -38,6 +38,13 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # removes packages, so the better-sqlite3 addon rebuilt above stays.
 RUN npm run build && npm prune --omit=dev
 
+# Leave out what a CPU-only Linux container never loads, about 1 GB: the CUDA provider, ONNX Runtime for other
+# systems, its browser build, the musl compiler, and ffmpeg-static's binary (Debian's ffmpeg is used, see below).
+RUN set -eu; arch=$(node -p process.arch); \
+    find node_modules -path '*/onnxruntime-node/bin/napi-v*/*/*' -prune -type d ! -path "*/linux/$arch" -exec rm -rf {} +; \
+    find node_modules -name 'libonnxruntime_providers_*' -delete; \
+    rm -rf node_modules/onnxruntime-web node_modules/@next/swc-linux-*-musl node_modules/ffmpeg-static/ffmpeg
+
 # ---- runtime ---------------------------------------------------------------
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app

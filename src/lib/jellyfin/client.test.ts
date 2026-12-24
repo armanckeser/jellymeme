@@ -88,3 +88,14 @@ describe('pickAudioStream', () => {
     expect(JellyfinClient.pickAudioStream(audio('rus'))).toBeNull()
   })
 })
+
+describe('segmentUrl', () => {
+  const client = new JellyfinClient({ baseUrl: 'http://jellyfin:8096', apiKey: 'key' })
+  const device = (startMs: number, width: number) =>
+    new URL(client.segmentUrl('video', startMs, width, 'gif')).searchParams.get('deviceId')
+
+  // Jellyfin serves the running transcode to any read of the same video with the same device id.
+  it('gives another start or width of one video its own transcode', () => {
+    expect(new Set([device(1000, 480), device(9000, 480), device(1000, 200)]).size).toBe(3)
+  })
+})

@@ -79,7 +79,9 @@ beforeAll(async () => {
       const text =
         i === 1500
           ? 'make him feel like everything is copacetic when it is clearly not'
-          : `ordinary dialogue number ${i} about the dinner and the weather`
+          : i === 2500
+            ? 'Not the dinner. You\u2019re about the weather, number one!'
+            : `ordinary dialogue number ${i} about the dinner and the weather`
       // Distinct moments so the time-based dedupe cannot collapse them.
       const start = i * 30_000
       const { lastInsertRowid } = insertLine.run(VIDEO, TITLE, start, start + 4_000, text)
@@ -118,7 +120,7 @@ describe('hybrid retrieval', () => {
           WHERE line_fts MATCH ?`,
       )
       .get('"ordinary"') as { n: number }
-    expect(common.n).toBe(CORPUS - 1)
+    expect(common.n).toBe(CORPUS - 2)
   })
 
   it('finds a rare word the vector search buried', () => {
@@ -132,6 +134,16 @@ describe('hybrid retrieval', () => {
 
     const hybrid = search.searchScenesByVector(TITLE, query, 5, undefined, 'copacetic')
     expect(hybrid[0].text).toContain('copacetic')
+  })
+
+  it('puts a line quoted word for word first, even when every word is common', () => {
+    const query = unitVector(makeRandom(7))
+    // A straight apostrophe finds the curly one the subtitle uses.
+    const typed = "you're about the weather"
+    expect(search.searchScenesByVector(TITLE, query, 5, undefined, typed)[0].text).toContain('about the weather, number')
+    expect(search.searchScenesByVector(null, query, 5, { videoIds: [VIDEO], when: null }, typed)[0].text).toContain(
+      'about the weather, number',
+    )
   })
 
   it('does not let an ordinary word outrank the semantic ranking', () => {

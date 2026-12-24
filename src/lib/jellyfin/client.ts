@@ -308,35 +308,6 @@ export class JellyfinClient {
   }
 
   /**
-   * A browser-playable stream, transcoded by Jellyfin on the fly.
-   *
-   * The static URL above is perfect for ffmpeg and useless to a browser: most
-   * libraries are MKV, often HEVC, which Chrome and Safari will not decode.
-   * This is the one place Jellyfin's transcoder earns its keep — it remuxes or
-   * re-encodes to H.264/AAC in MP4 and seeks with `startTimeTicks`, so the
-   * editor can scrub any source format without Jellymeme touching a frame.
-   */
-  previewUrl(itemId: string, startMs = 0, maxWidth = 640, audioStreamIndex?: number): string {
-    return this.url(`/Videos/${itemId}/stream.mp4`, {
-      static: false,
-      container: 'mp4',
-      videoCodec: 'h264',
-      audioCodec: 'aac',
-      // Let Jellyfin stream-copy when the source is already compatible.
-      allowVideoStreamCopy: true,
-      allowAudioStreamCopy: true,
-      enableAutoStreamCopy: true,
-      maxWidth,
-      startTimeTicks: msToTicks(startMs),
-      // Jellyfin keys transcoding sessions by device; a stable id keeps it from
-      // spawning a new ffmpeg process for every seek.
-      deviceId: 'jellymeme-preview',
-      AudioStreamIndex: audioStreamIndex,
-      ApiKey: this.apiKey,
-    }).toString()
-  }
-
-  /**
    * A stream the server has already positioned at `startMs`, transcoded to
    * H.264 in SDR.
    *
@@ -347,8 +318,9 @@ export class JellyfinClient {
    *
    * The result is not byte-seekable and its timestamps do not start at zero, so
    * a consumer must bound the segment on the output side rather than seeking.
-   * `session` keys Jellyfin's transcode session — concurrent reads need
-   * distinct values or they evict each other.
+   * Jellyfin names a transcode's file after the video and `deviceId` only, so two
+   * reads that share one get the same footage, whatever start or width they ask
+   * for. Both are part of the id here; `session` separates otherwise equal reads.
    */
   segmentUrl(
     itemId: string,
@@ -374,7 +346,7 @@ export class JellyfinClient {
       allowAudioStreamCopy: false,
       enableAutoStreamCopy: false,
       startTimeTicks: msToTicks(startMs),
-      deviceId: `jellymeme-${session}`,
+      deviceId: `jellymeme-${session}-${startMs}-${maxWidth}`,
       AudioStreamIndex: audioStreamIndex,
       ApiKey: this.apiKey,
     }).toString()

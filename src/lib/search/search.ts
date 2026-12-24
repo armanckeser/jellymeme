@@ -206,6 +206,41 @@ export function ftsMatchQuery(terms: string[]): string | null {
   return terms.map((t) => `"${t.replaceAll('"', '""')}"`).join(' OR ')
 }
 
+/** The SQL that keeps a keyword search to the lines the caller can return: some videos, one title, or everything. */
+function lineScope(titleId: string | null, videoIds?: string[]): { sql: string; params: string[] } {
+  if (videoIds && videoIds.length > 0) {
+    return { sql: `AND l.video_id IN (${videoIds.map(() => '?').join(',')})`, params: videoIds }
+  }
+  return titleId === null ? { sql: '', params: [] } : { sql: 'AND l.title_id = ?', params: [titleId] }
+}
+
+/**
+ * Lines that contain the query word for word, tightest first.
+ *
+ * Someone who types a line exactly wants that line. The embedding alone ranked
+ * "You're a jerk, Thom!" sixth for "you're a jerk", behind "Are you hurt?", and
+ * the rarity floor keeps `lexicalIds` out of it because every word is ordinary.
+ * A description is never spoken word for word, so it matches nothing here and
+ * ranks as before. bm25 favours short passages, which also gives the tighter GIF.
+ */
+function phraseIds(titleId: string | null, queryText: string, k: number, videoIds?: string[]): number[] {
+  const words = queryText.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  // One word is a topic, not a quote; `lexicalIds` already decides whether it is rare enough to count.
+  if (words.length < 2) return []
+  const scope = lineScope(titleId, videoIds)
+  const rows = getDb()
+    .prepare(
+      `SELECT l.id
+         FROM line_fts
+         JOIN line l ON l.id = line_fts.rowid
+        WHERE line_fts MATCH ? ${scope.sql}
+        ORDER BY bm25(line_fts)
+        LIMIT ?`,
+    )
+    .all(`"${words.join(' ')}"`, ...scope.params, k) as { id: number }[]
+  return rows.map((r) => r.id)
+}
+
 /**
  * Line ids for a query, best keyword match first.
  *
@@ -225,15 +260,7 @@ function lexicalIds(
 
   // Scope shared by the corpus count, the rarity test and the search itself, so
   // "rare" always means rare *among the lines this search can actually return*.
-  const scope: { sql: string; params: string[] } =
-    videoIds && videoIds.length > 0
-      ? {
-          sql: `AND l.video_id IN (${videoIds.map(() => '?').join(',')})`,
-          params: videoIds,
-        }
-      : titleId !== null
-        ? { sql: 'AND l.title_id = ?', params: [titleId] }
-        : { sql: '', params: [] }
+  const scope = lineScope(titleId, videoIds)
 
   // `WHERE 1=1` so the optional scope clause appends uniformly.
   const { n: total } = db
@@ -286,8 +313,15 @@ const rankMap = (ids: number[]) => new Map(ids.map((id, i) => [id, i]))
  * needs no such weight — a line both lists rank highly beats a line only one of
  * them likes, which is exactly the desired behaviour when a description mixes a
  * rare word with ordinary paraphrase.
+ *
+ * Word-for-word matches are not fused: they go first, in their own order.
  */
-function fusedOrder(ids: number[], vectorRank: Map<number, number>, lexicalRank: Map<number, number>): number[] {
+function fusedOrder(
+  ids: number[],
+  vectorRank: Map<number, number>,
+  lexicalRank: Map<number, number>,
+  phraseRank: Map<number, number>,
+): number[] {
   const rrf = (id: number) => {
     const v = vectorRank.get(id)
     const l = lexicalRank.get(id)
@@ -296,7 +330,9 @@ function fusedOrder(ids: number[], vectorRank: Map<number, number>, lexicalRank:
       (l === undefined ? 0 : LEXICAL_WEIGHT / (RRF_K + l + 1))
     )
   }
+  const exact = (id: number) => phraseRank.get(id) ?? phraseRank.size
   return [...ids].sort((a, b) => {
+    if (exact(a) !== exact(b)) return exact(a) - exact(b)
     const diff = rrf(b) - rrf(a)
     // Ties broken by semantic rank so ordering stays deterministic.
     if (diff !== 0) return diff
@@ -348,8 +384,12 @@ function rankPreferred(
     ? rankMap(lexicalIds(null, queryText, rows.length, preference.videoIds))
     : new Map<number, number>()
 
+  const phraseRank = queryText
+    ? rankMap(phraseIds(null, queryText, rows.length, preference.videoIds))
+    : new Map<number, number>()
+
   const byId = new Map(rows.map((r) => [r.id, r]))
-  const order = fusedOrder([...byId.keys()], vectorRank, lexicalRank)
+  const order = fusedOrder([...byId.keys()], vectorRank, lexicalRank, phraseRank)
 
   // The position partition stays primary: a description that said *where* in the
   // episode is a statement about where, and fusion reorders only within each
@@ -462,12 +502,13 @@ export function searchScenesByVector(
   // the embedding ranked 1837th — which is where "copacetic" actually landed —
   // is unreachable by widening k alone, but it is the first keyword hit.
   const lexical = queryText ? lexicalIds(titleId, queryText, k) : []
+  const phrases = queryText ? phraseIds(titleId, queryText, k) : []
 
-  if (rows.length === 0 && lexical.length === 0 && preferred.length === 0) return []
+  if (rows.length === 0 && lexical.length === 0 && phrases.length === 0 && preferred.length === 0) return []
 
   const vectorRank = rankMap(rows.map((r) => r.rowid))
   const lexicalRank = rankMap(lexical)
-  const allIds = [...new Set([...rows.map((r) => r.rowid), ...lexical])]
+  const allIds = [...new Set([...rows.map((r) => r.rowid), ...lexical, ...phrases])]
 
   const byId = new Map(rows.map((r) => [r.rowid, r.distance]))
   const lines =
@@ -503,6 +544,7 @@ export function searchScenesByVector(
     lines.map((l) => l.id),
     vectorRank,
     lexicalRank,
+    rankMap(phrases),
   ).map((id) => toMatch(lineById.get(id)!, byId.get(id) ?? 2))
 
   // Preferred first, then the plain ranking behind them. A line in both appears

@@ -163,7 +163,7 @@ export function SceneSearch({ titleId, disabled }: { titleId?: string; disabled:
       {matches?.length === 0 && (
         <p className="py-6 text-center text-sm text-faint">
           {searchingEverything
-            ? 'No match. Try what someone says, or what happens.'
+            ? 'No match. Try a few words someone says out loud.'
             : 'No match in this show. Try All shows.'}
         </p>
       )}

@@ -252,8 +252,6 @@ episode.
 
 ## Notes
 
-- **`/api/preview/[videoId]`** is used by `SceneSearch` for the
-  watch-before-you-pick preview. Not dead code.
 - **Bulk indexing across many titles at once** has not been exercised against a real
   server at scale; the single-title path through the queue has.
 

@@ -79,6 +79,7 @@ maybe('render pipeline (real ffmpeg)', () => {
   let workDir: string
   let sourcePath: string
   const rangeRequests: string[] = []
+  let errorsToServe = 0
 
   beforeAll(async () => {
     workDir = await mkdtemp(join(tmpdir(), 'jellymeme-test-'))
@@ -95,6 +96,11 @@ maybe('render pipeline (real ffmpeg)', () => {
 
     const size = statSync(sourcePath).size
     server = createServer((req, res) => {
+      if (errorsToServe > 0) {
+        errorsToServe--
+        res.writeHead(500).end()
+        return
+      }
       const range = req.headers.range
       if (range) rangeRequests.push(range)
       const m = range && /bytes=(\d+)-(\d*)/.exec(range)
@@ -132,6 +138,17 @@ maybe('render pipeline (real ffmpeg)', () => {
     expect(await probeDuration(out)).toBeCloseTo(4, 0)
     // A deep seek must not have been served by streaming from byte zero.
     expect(rangeRequests.some((r) => /bytes=[1-9]\d{5,}-/.test(r))).toBe(true)
+  }, 120_000)
+
+  it('tries again when Jellyfin answers with a server error, once', async () => {
+    const still = (name: string) =>
+      toStill(baseUrl, join(workDir, name), { frameMs: 0, maxWidth: 320, jpeg: true })
+    errorsToServe = 1
+    await still('second-try.jpg')
+    expect(statSync(join(workDir, 'second-try.jpg')).size).toBeGreaterThan(1000)
+
+    errorsToServe = 2
+    await expect(still('gave-up.jpg')).rejects.toThrow(/5\w\w/)
   }, 120_000)
 
   it('downscales without upscaling and normalises to the target fps', async () => {

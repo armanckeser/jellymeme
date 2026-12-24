@@ -26,10 +26,12 @@ export default function SettingsPage() {
 
   useEffect(load, [load])
 
-  const connected = useCallback(() => {
-    load()
+  // On to the next step: picking shows on a first sign-in, searching when some are already indexed.
+  const connected = useCallback(async () => {
+    const { titles } = await api<{ titles: unknown[] }>('/api/library').catch(() => ({ titles: [] }))
+    router.push(titles.length > 0 ? '/' : '/add')
     router.refresh()
-  }, [load, router])
+  }, [router])
 
   async function signOut() {
     await del('/api/connection')
