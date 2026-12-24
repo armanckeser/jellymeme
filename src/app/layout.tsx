@@ -6,7 +6,8 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Jellymeme',
-  description: 'Find scenes in your Jellyfin library by description and cut them into montages.',
+  description: 'Type a line from your Jellyfin library and get the GIF.',
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

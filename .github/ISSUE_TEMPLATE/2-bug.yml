@@ -1,0 +1,28 @@
+name: Something is broken
+description: An error, a clip that won't play, an export that fails.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you do just before?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Jellymeme and Jellyfin versions
+      description: Both are in Settings.
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Where Jellymeme runs
+      placeholder: Synology DS920+, Docker 24
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`docker logs --tail 50 jellymeme`, or `jellymeme-app-1` with Compose. Take out names and addresses you don't want public."
+      render: text

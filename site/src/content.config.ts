@@ -11,7 +11,6 @@ const guides = defineCollection({
     /** The line on the guides index. */
     card: z.string(),
     order: z.number(),
-    ogImage: z.string().optional(),
     jsonLd: z.string().optional(),
     updated: z.string(),
   }),

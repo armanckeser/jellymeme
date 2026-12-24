@@ -85,3 +85,4 @@ details summary { min-height: 44px; display: flex; align-items: center; cursor: 
   .two.top { row-gap: 3.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .stage video { transition: none; } }
+.lost { width: min(100%, 720px); margin: 1.4rem auto 0; }

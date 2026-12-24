@@ -102,3 +102,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Before signing in, none of the menu links work. */
+body:has([data-signin]) header nav {
+  display: none;
+}

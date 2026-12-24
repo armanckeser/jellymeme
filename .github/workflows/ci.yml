@@ -15,6 +15,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip # GPU files, never used, from a server that sometimes times out
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -50,6 +52,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/connection)" = 401
           curl -s -c jar -o /dev/null -d 'password=ci-password' http://localhost:8080/api/auth/login
           curl -fsS -b jar http://localhost:8080/api/connection
+          # Next's image endpoint skips the password check, so it stays off (next.config.ts).
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8080/_next/image?url=%2Fapi%2Fhealth&w=64&q=75')" = 404
       - run: docker compose -f docker-compose.selfhost.yml logs app
         if: failure()
       - run: docker compose -f docker-compose.selfhost.yml down -v

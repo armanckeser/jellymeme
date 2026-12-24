@@ -1,0 +1,27 @@
+name: Wrong or missing match
+description: You typed a line and got the wrong scene, or nothing.
+labels: [search]
+body:
+  - type: input
+    id: typed
+    attributes:
+      label: What did you type?
+    validations:
+      required: true
+  - type: input
+    id: line
+    attributes:
+      label: Which line did you want?
+      description: The show or film, the episode, and the line as the subtitles have the words.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What came back?
+      description: The first few results, or "nothing". Text is enough. Please don't attach clips.
+  - type: input
+    id: version
+    attributes:
+      label: Jellymeme version
+      description: At the bottom of Settings.

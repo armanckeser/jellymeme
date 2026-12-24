@@ -10,10 +10,12 @@ export default async function LoginPage({
 }) {
   const { next, error } = await searchParams
   return (
-    <div className="mx-auto max-w-sm py-8">
+    <div data-signin className="mx-auto max-w-sm py-8">
       <Card className="p-6">
-        <h1 className="mb-1 text-lg font-semibold">Sign in</h1>
-        <p className="mb-5 text-sm text-muted">This Jellymeme asks for a password.</p>
+        <h1 className="mb-1 text-lg font-semibold">Jellymeme password</h1>
+        <p className="mb-5 text-sm text-muted">
+          Type the password set when Jellymeme was installed. Your Jellyfin password won&apos;t work here.
+        </p>
         <form method="post" action="/api/auth/login" className="space-y-4">
           <input type="hidden" name="next" value={next ?? '/'} />
           <Field label="Password">

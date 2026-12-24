@@ -4,8 +4,7 @@ description: "Jellyfin plugins and apps by job: metadata, subtitles, skip intro,
 h1: "Best Jellyfin plugins and companion apps (2026)"
 card: "Jellyfin plugins and apps, sorted by job"
 order: 2
-updated: "2026-11-30"
-ogImage: /guides/jellyfin-plugins/og.png
+updated: "2026-12-24"
 jsonLd: "{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\"Do I need to remove plugins before upgrading to Jellyfin 12?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes for third-party plugins. The Jellyfin 12.0 release notes say to remove them first, because plugins built for 10.11 will not load on 12. Take a full backup, upgrade, then add each plugin back once the author has a 12 build. Most official plugins have 12 builds. Bookshelf is deprecated in 12, and AniSearch still targets 10.11.\"}},{\"@type\":\"Question\",\"name\":\"Why are my plugins not working after an update?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Plugins are built for a particular server version. Check that the author has a release for yours, install that build and restart Jellyfin. On 12, a disabled plugin also stays disabled after a restart, so check the plugin list. If a plugin still fails, uninstall the plugin, restart Jellyfin, then install the plugin again.\"}},{\"@type\":\"Question\",\"name\":\"Why is the plugin catalog empty or showing an error?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Open Dashboard, Plugins, Manage Repositories and confirm the official URL is https://repo.jellyfin.org/files/plugin/manifest.json. The server itself has to reach that address, so check DNS inside the container. The catalog also hides versions that do not match your server.\"}},{\"@type\":\"Question\",\"name\":\"Which skip intro plugin should I use?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Intro Skipper if your server can spare the processing time to analyse your files. TheIntroDB if you would rather use timestamps other people have submitted. Chapter Segments Provider if your files already have named chapters.\"}},{\"@type\":\"Question\",\"name\":\"Why is there no skip button on my TV?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Run the Media segment scan task in the dashboard, then open the playback settings in that TV app and set what happens for each segment type. Every player has separate segment settings.\"}},{\"@type\":\"Question\",\"name\":\"Why are subtitles out of sync when transcoding?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Reported in jellyfin issue #14937. In the web player's subtitle settings, Always burn in subtitle when transcoding keeps subtitles in step, and transcoding gets slower. Other apps may not have the same switch.\"}},{\"@type\":\"Question\",\"name\":\"Can I see what everyone on my server has watched?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes. Playback Reporting records plays inside Jellyfin. Jellystat, Streamystats and Tracearr are separate dashboards with more charts.\"}},{\"@type\":\"Question\",\"name\":\"Is there a Spotify Wrapped for Jellyfin?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"For music, Jellyfin Rewind makes a yearly recap from your listening history.\"}},{\"@type\":\"Question\",\"name\":\"Are third-party plugins safe?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"A plugin runs inside the Jellyfin server, so treat installing one like running any program on that machine. Prefer projects with public source and recent releases, keep the number small and back up before upgrades. The older SSO plugin by 9p4 is archived, so look elsewhere for single sign-on.\"}}]}"
 ---
 <p>
@@ -167,7 +166,7 @@ jsonLd: "{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity
 <h3><a href="https://github.com/armanckeser/jellymeme" rel="noopener">Jellymeme</a></h3>
 <p>
       My project. Describe a line or a scene, and Jellymeme searches your subtitles for the moment,
-      then exports a GIF, clip or still with captions. Index a show or film first. After that, a search finds the scene
+      then exports a GIF, clip or still with captions. Add a show or film first. After that, a search finds the scene
       without the episode number.
 </p>
 <figure>
@@ -178,14 +177,17 @@ jsonLd: "{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity
 </figcaption>
 </figure>
 <p>
-      Jellymeme needs text subtitles (image-based PGS and VobSub tracks are skipped) and a Jellyfin API
-      key, which has admin rights. Free and open source under AGPL-3.0. <em>Separate app, Docker:</em>
+      You sign in with your Jellyfin account, so Jellymeme sees only what that account can open. Needs English
+      text subtitles; picture subtitles (PGS and VobSub) are skipped. Free and open source under AGPL-3.0.
+<em>Separate app, Docker:</em>
 </p>
-<pre><code>docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d</code></pre>
+<pre><code>docker run -d --name jellymeme --restart unless-stopped \
+  -p 8080:8080 -v jellymeme-data:/data \
+  -e AUTH_PASSWORD=change-me \
+  ghcr.io/armanckeser/jellymeme:latest</code></pre>
 <p>
-      Then open <code>http://&lt;server&gt;:8080</code>. Older Compose versions and app stores are in the
-<a href="https://github.com/armanckeser/jellymeme#readme" rel="noopener">README</a>. Set a
-      password and keep the app off the open internet.
+      Then open <code>http://&lt;server&gt;:8080</code>, type that password and connect your Jellyfin account. Docker Compose and app stores are in the
+<a href="https://github.com/armanckeser/jellymeme#install" rel="noopener">README</a>. Use Jellymeme at home or over a VPN, or put a reverse proxy with HTTPS in front.
 </p>
 
 <h2 id="faq">FAQ</h2>

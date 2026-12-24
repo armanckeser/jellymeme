@@ -11,7 +11,7 @@ const { guide } = Astro.props;
 const { Content } = await render(guide);
 const g = guide.data;
 ---
-<Base title={g.title} description={g.description} path={`/guides/${guide.id}/`} ogImage={g.ogImage} ogType="article" jsonLd={g.jsonLd} section="guides">
+<Base title={g.title} description={g.description} path={`/guides/${guide.id}/`} ogImage={`/guides/${guide.id}.jpg`} ogType="article" jsonLd={g.jsonLd} section="guides">
 <p class="crumb"><a href="/guides/">Guides</a> · Updated {g.updated}</p>
 <article>
 <h1>{g.h1}</h1>

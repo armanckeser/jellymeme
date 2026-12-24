@@ -40,7 +40,16 @@ export default function SettingsPage() {
   }
 
   if (!connection) return <Spinner label="Loading settings…" />
-  if (!connection.connected) return <SignIn onConnected={connected} />
+  if (!connection.connected) {
+    return (
+      <>
+        <SignIn onConnected={connected} />
+        <div className="text-center">
+          <About />
+        </div>
+      </>
+    )
+  }
 
   const who = connection.userName ?? 'API key'
   return (
@@ -68,8 +77,26 @@ export default function SettingsPage() {
         </Button>
       </Card>
       <p className="text-xs text-faint">
-        Signing out keeps your indexed shows and cuts. Sign in again, or as someone else, any time.
+        Signing out keeps your shows and montages. Sign in again, or as someone else, any time.
       </p>
+      <About />
     </div>
+  )
+}
+
+/** The version, for bug reports and for knowing whether an update is out. */
+function About() {
+  return (
+    <p className="mt-6 text-xs text-muted">
+      Jellymeme {process.env.JELLYMEME_VERSION}
+      {' · '}
+      <a href="https://github.com/armanckeser/jellymeme/releases" className="underline hover:text-ink">
+        What’s new
+      </a>
+      {' · '}
+      <a href="https://github.com/armanckeser/jellymeme/issues/new/choose" className="underline hover:text-ink">
+        Report a problem
+      </a>
+    </p>
   )
 }

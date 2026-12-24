@@ -11,7 +11,8 @@ const guides = (await getCollection("guides")).sort((a, b) => a.data.order - b.d
 const first = clips.find((clip) => clip.id === "this-is-pretty-freaky")!;
 const examples = ["it's a trap", "this is pretty freaky", "what the hell are those", "freaked out by a robot hand", "we'd be famous"];
 const repo = "https://github.com/armanckeser/jellymeme";
-const command = "docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d";
+const command = "docker run -d --name jellymeme --restart unless-stopped -p 8080:8080 -v jellymeme-data:/data -e AUTH_PASSWORD=change-me ghcr.io/armanckeser/jellymeme:latest";
+const compose = "AUTH_PASSWORD=change-me docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:latest up -d";
 ---
 <Base title="Jellymeme: Giphy for your Jellyfin library" description="Type a line you remember from your movies and shows, and get the GIF. Free and self-hosted, for Jellyfin." path="/">
 <h1>Giphy for your Jellyfin library</h1>
@@ -43,14 +44,12 @@ const command = "docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:lat
 <section class="two" id="install">
 <div>
 <h2>Now search your own shows</h2>
-<p class="quiet">Jellymeme is one container. Start the container, open <code>http://your-server:8080</code>, sign in with your Jellyfin account and pick some shows. On a laptop, these four films were ready to search in 12 seconds.</p>
+<p class="quiet">Jellymeme is one container. Start the container, open <code>http://your-server:8080</code>, type the password you set, then connect your Jellyfin account and pick some shows. On a laptop, these four films were ready to search in 12 seconds.</p>
 <div class="cmd"><code>{command}</code><ui-button><button class="btn" data-variant="solid" data-copy={command}>Copy</button></ui-button></div>
-<p class="small quiet">Needs Docker Compose 2.34 or newer. If Compose asks to proceed, press Enter. If other people can reach your server, put <code>AUTH_PASSWORD=your-password</code> in front of the command.</p>
-<details><summary>Use plain Docker, Umbrel, CasaOS or Portainer instead</summary>
-<pre><code>docker run -d --name jellymeme --restart unless-stopped \
-  -p 8080:8080 -v jellymeme-data:/data \
-  -e AUTH_PASSWORD=change-me \
-  ghcr.io/armanckeser/jellymeme:latest</code></pre>
+<p class="small quiet">Put your own password in place of <code>change-me</code>. Runs on Intel, AMD and ARM, with no GPU.</p>
+<details><summary>Use Docker Compose, Umbrel, CasaOS or Portainer instead</summary>
+<pre><code>{compose}</code></pre>
+<p class="small quiet">Needs Docker Compose 2.34 or newer. If Compose asks to proceed, press Enter.</p>
 <p class="small quiet">To install from Umbrel, CasaOS, Cosmos, Runtipi or Portainer, add the catalog address <a href={`${repo}#install`}>from the README</a>.</p>
 </details>
 </div>
@@ -68,7 +67,7 @@ const command = "docker compose -f oci://ghcr.io/armanckeser/jellymeme-stack:lat
 <div class="frame"><img src="/home/jerk.webp" width="720" height="322" loading="lazy" alt="A giant robot"><span class="cap">You're a jerk, Thom!</span></div>
 <div class="frame"><img src="/home/hand.webp" width="720" height="322" loading="lazy" alt="Two people argue on a bridge"><span class="cap">my robot hand?</span></div>
 <div class="frame"><img src="/home/worry.webp" width="720" height="322" loading="lazy" alt="A robot fills a street"><span class="cap">Nothing to worry about.</span></div></div>
-<h3>Paste a list</h3><p class="quiet">Drop in a "best moments" thread. Each line becomes a clip in one video.</p></div>
+<h3>Paste a list</h3><p class="quiet">Drop in a "best moments" thread. Jellymeme finds the clips and joins them in one video.</p></div>
 </div>
 </section>
 

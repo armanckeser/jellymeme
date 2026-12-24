@@ -8,10 +8,11 @@ interface Props {
   path: string;
   ogImage?: string;
   ogType?: "website" | "article";
+  noindex?: boolean;
   jsonLd?: string;
   section?: "guides";
 }
-const { title, description, path, ogImage = "/link-preview.jpg", ogType = "website", jsonLd, section } = Astro.props;
+const { title, description, path, ogImage = "/link-preview.jpg", ogType = "website", jsonLd, section, noindex } = Astro.props;
 const site = Astro.site!.toString().replace(/\/$/, "");
 ---
 <!doctype html>
@@ -21,15 +22,20 @@ const site = Astro.site!.toString().replace(/\/$/, "");
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
-<link rel="canonical" href={site + path}>
+{noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={site + path}>}
 <meta property="og:type" content={ogType}>
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 <meta property="og:url" content={site + path}>
+<meta property="og:site_name" content="Jellymeme">
 <meta property="og:image" content={site + ogImage}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A line typed into Jellymeme, and the film frame it finds">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f0c0a">
 <link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/web.css">
 <script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.26/browser/web.js"></script>
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
