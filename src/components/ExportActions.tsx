@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react'
 import { Button, formatBytes } from '@/components/ui'
 import type { RenderRecord } from '@/lib/render/render'
-import { shareFile, toPng } from '@/lib/share'
+import { homeOnly } from '@/lib/reach'
+import { copyText, shareFile, toPng } from '@/lib/share'
 
-/** What to do with a finished file. Share and Copy image only show where the browser can do them. */
+/** What to do with a finished file. Share and Copy image only show where the browser can do them; Copy link always works. */
 export function ExportActions({ render, name }: { render: RenderRecord; name: string }) {
   const url = `/api/render/${render.id}/file`
   const [file, setFile] = useState<Blob | null>(null)
@@ -57,6 +58,14 @@ export function ExportActions({ render, name }: { render: RenderRecord; name: st
           Copy image
         </Button>
       )}
+      <Button
+        onClick={async () => {
+          await copyText(new URL(`/v1/renders/${render.id}.${render.format}`, location.href).href)
+          setNote(homeOnly(location.hostname) ? 'Link copied. The link only opens on your network.' : 'Link copied')
+        }}
+      >
+        Copy link
+      </Button>
       <span className="text-xs text-faint">{render.fileSize ? formatBytes(render.fileSize) : ''}</span>
       {note && (
         <span role="status" className="text-xs text-muted">

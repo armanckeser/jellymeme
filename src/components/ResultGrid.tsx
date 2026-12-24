@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Button, cx, formatTime } from '@/components/ui'
 import { homeOnly } from '@/lib/reach'
-import { shareFile } from '@/lib/share'
+import { copyText, shareFile } from '@/lib/share'
 import type { SceneMatch } from '@/lib/search/search'
 
 export type GridMatch = SceneMatch & { gifId: string }
@@ -77,17 +77,8 @@ export function ResultGrid({
 
   async function copyLink(match: GridMatch) {
     warmGif(match)
-    const url = new URL(media(match.gifId, 'original.gif'), location.href).href
-    // The Clipboard API only exists on https and localhost; a plain-http home address needs the old way.
-    if (navigator.clipboard) await navigator.clipboard.writeText(url)
-    else {
-      const field = Object.assign(document.createElement('textarea'), { value: url })
-      document.body.append(field)
-      field.select()
-      document.execCommand('copy')
-      field.remove()
-    }
-    setToast(onlyHere ? 'Link copied. It only opens on your network.' : 'Link copied')
+    await copyText(new URL(media(match.gifId, 'original.gif'), location.href).href)
+    setToast(onlyHere ? 'Link copied. The link only opens on your network.' : 'Link copied')
   }
 
   async function share(match: GridMatch) {

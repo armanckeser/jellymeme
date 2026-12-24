@@ -85,7 +85,7 @@ Unraid's Community Apps doesn't list Jellymeme yet. [selfhost-apps](https://gith
 - Jellymeme sees only the libraries your Jellyfin user can open. The app keeps that user's access token on your server and never saves the password. To cut access, delete the Jellymeme device in Jellyfin under Dashboard → Devices.
 - `AUTH_PASSWORD` puts one shared password in front of every page. There are no separate accounts.
 - The app speaks plain HTTP. Use Jellymeme on your home network or a VPN, or put a reverse proxy with HTTPS in front.
-- Links to a clip work without the password, and each link opens that one clip. Discord and Slack can show the GIF only when your server can be reached from the internet. Otherwise, download the GIF and upload the file.
+- Links to a clip or a finished export work without the password, and each link opens that one file. Discord and Slack can show the GIF only when your server can be reached from the internet. Otherwise, download the GIF and upload the file.
 
 Found a security problem? [Report the problem privately](https://github.com/armanckeser/jellymeme/security/advisories/new).
 

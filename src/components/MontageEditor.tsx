@@ -241,7 +241,7 @@ export function MontageEditor({
       <Card className="space-y-4 p-4">
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <p className="mb-1.5 text-xs text-faint">Save it as</p>
+            <p className="mb-1.5 text-xs text-faint">Save as</p>
             <div className="flex rounded-lg bg-raised p-0.5">
               {FORMATS.map((f) => (
                 <button

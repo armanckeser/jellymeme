@@ -22,3 +22,13 @@ export async function toPng(image: Blob): Promise<Blob> {
     canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('No PNG'))), 'image/png'),
   )
 }
+
+/** The Clipboard API only exists on https and localhost; a plain-http home address needs the old way. */
+export async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text)
+  const field = Object.assign(document.createElement('textarea'), { value: text })
+  document.body.append(field)
+  field.select()
+  document.execCommand('copy')
+  field.remove()
+}

@@ -162,7 +162,7 @@ export function SubtitleLineEditor({
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs text-faint">
-          Edit a line, or clear it to drop it
+          Edit a line, or empty the box to leave the line out
         </p>
         {changed > 0 && (
           <button

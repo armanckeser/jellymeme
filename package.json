@@ -1,6 +1,6 @@
 {
   "name": "jellymeme",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
   },
   "//onnxruntime-node": "Pinned below 1.24. @huggingface/transformers wants 1.24.3, whose bundled onnxruntime ships ArmKleidiAI SME2 matmul kernels that die with SIGILL on Apple Silicon mid-embedding, taking the whole server down. 1.23.2 contains no KleidiAI symbols at all.",
   "overrides": {
-    "onnxruntime-node": "1.23.2"
+    "onnxruntime-node": "1.23.2",
+    "adm-zip": "^0.6.1"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
@@ -36,6 +37,6 @@
     "eslint-config-next": "^16.2.12",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.0",
-    "vitest": "^3.2.0"
+    "vitest": "^5.1.2"
   }
 }

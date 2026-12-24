@@ -35,4 +35,6 @@ Clips follow the order of the list. Move, trim, mute or remove a clip in the edi
 
 Choose **Video** (MP4 with sound), **GIF**, **WebM**, **Still** (PNG) or **Photo** (JPG), then **Make the file**. For a still, a slider picks the frame from the finished video, so the caption is on the picture.
 
-Over HTTPS you can also send the file straight to another app, or copy a still as a picture. Browsers block both on a plain `http://` address, so there you get Download.
+**Copy link** gives you a link to the finished file. The link opens without the Jellymeme password, so anyone who has the link can watch the file. Deleting the cut turns the link off.
+
+Over HTTPS you can also send the file straight to another app, or copy a still as a picture. Browsers block both on a plain `http://` address, so there you get Download and Copy link.
