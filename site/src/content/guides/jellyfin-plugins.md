@@ -184,6 +184,7 @@ jsonLd: "{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity
 <pre><code>docker run -d --name jellymeme --restart unless-stopped \
   -p 8080:8080 -v jellymeme-data:/data \
   -e AUTH_PASSWORD=change-me \
+  --add-host host.docker.internal:host-gateway \
   ghcr.io/armanckeser/jellymeme:latest</code></pre>
 <p>
       Then open <code>http://&lt;server&gt;:8080</code>, type that password and connect your Jellyfin account. Docker Compose and app stores are in the

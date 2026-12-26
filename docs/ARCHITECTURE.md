@@ -30,10 +30,18 @@ the same encoder and the same caption builder as the export, only smaller.
 `resolveCaption` is the single answer to "what will this render with". Both the
 preview and the encoder call it. That is what stops them drifting.
 
-**Export reads the tonemapped source, not the original.** Reading the original 4K
-HEVC put PQ-tagged HDR pixels into an 8-bit SDR container, which looked washed out.
-Jellyfin already tone maps on its GPU with a better algorithm, so export goes
-through `segmentUrl()` too. This also makes preview and export agree on colour.
+**HDR is read through Jellyfin's tonemapping transcode, plain SDR from the original
+file.** `readVideo()` in `render/source.ts` decides for every reader, so preview and
+export agree. Reading an HDR original put PQ-tagged pixels into an 8-bit SDR
+container, which looked washed out. SDR needs no tone mapping, and waiting for a
+transcode that is then encoded again made clips two to seven times slower. HDR, 4K,
+interlaced, anamorphic and unclearly tagged video all keep the transcode, and so does
+a video whose original could not be read.
+
+**Clips from originals are converted to BT.709 and tagged.** Cuts mix sources, and
+Jellyfin's transcodes are tagged BT.709. An untagged source is read as BT.709 from 720
+lines up and as BT.601 below, as players do. Jellyfin 12.4 tags BT.601 video as BT.709
+without converting it, so clips that still go through it show SD colours slightly off.
 
 **The filmstrip is invariant under trimming.** One ffmpeg run produces one wide
 sprite covering the clip's whole *reachable* range at 500 ms intervals, so it is
@@ -135,22 +143,25 @@ Each of these cost real time, and each looks like something worth tidying away.
 5. **Never write the Jellyfin hostname or key into a repo file.** The connection
    lives in `data/jellymeme.db` (`config` table, keys `jellyfin.url` /
    `jellyfin.apiKey`).
-6. **The test mock does not reproduce Jellyfin's timestamp offsets.** Mutation
+6. **Jellyfin's stream `Index` is not ffmpeg's.** An external subtitle file is number 0
+   and moves the rest up by one. Reading an original, count the track among the audio
+   tracks (`0:a:1`), or the clip gets the wrong language.
+7. **The test mock does not reproduce Jellyfin's timestamp offsets.** Mutation
    testing proved the duration assertion in the e2e test stays green with trap 1
    reintroduced. That assertion guards padding/trim/concat arithmetic only.
-7. **A sprite wider than ~16 384 px silently fails to paint** rather than erroring.
+8. **A sprite wider than ~16 384 px silently fails to paint** rather than erroring.
    `planFilmstrip` caps tiles at 96 and a test guards the bound.
-8. **Turbopack resolves the argument to `child_process.fork` at build time.** It
+9. **Turbopack resolves the argument to `child_process.fork` at build time.** It
    treats it as a module, and `scripts/embed-worker.mjs` is a runtime file, so
    `next build` fails with *"server relative imports are not implemented yet"* while
    dev and every test pass. `turbopackIgnore` does **not** help; those magic comments
    apply to `import()` and `require()` only. The fix is to give the scan nothing to
    match: assemble the path from segments and reach `fork` by property lookup. Do not
    tidy either back into a literal call.
-9. **`scripts/embed-worker.mjs` is not in the Next build graph** because it is forked
+10. **`scripts/embed-worker.mjs` is not in the Next build graph** because it is forked
    at runtime. The Docker runtime stage needs an explicit `COPY` for it, the same
    treatment `schema.sql` gets, or embedding breaks in the image but not in dev.
-10. **Apostrophes are not quotes.** `QUOTED_SPAN` matches `"` and `“ ”` only. As an
+11. **Apostrophes are not quotes.** `QUOTED_SPAN` matches `"` and `“ ”` only. As an
     anchored whole-line pattern an apostrophe was survivable; as a *span* it turns
     `He's got it, it's fine` into `s got it, it`. Guarded by a test and confirmed by
     mutation: adding `'` to the pattern fails it.

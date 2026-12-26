@@ -184,6 +184,55 @@ maybe('render pipeline (real ffmpeg)', () => {
     expect(statSync(out).size).toBeGreaterThan(1000)
   }, 120_000)
 
+  /*
+   * A 480-line DVD and a 1080p film store the same red as different numbers. Cuts mix them, so every clip has
+   * to leave with one meaning, whatever the source says or fails to say about itself.
+   */
+  it('keeps colours the same whether the source is BT.601, BT.709 or untagged', async () => {
+    // The stored numbers, not a decoded colour: ffmpeg's own guesses while decoding would hide a wrong one.
+    const stored = async (path: string) => {
+      const { stdout } = await run(
+        FFMPEG,
+        ['-hide_banner', '-i', path, '-vf', 'crop=2:2', '-pix_fmt', 'yuv444p', '-frames:v', '1', '-f', 'rawvideo', '-'],
+        { encoding: 'buffer' },
+      )
+      return [stdout[0], stdout[4], stdout[8]]
+    }
+    // #C02020 in BT.709, and in the BT.601 every JPEG uses (read back in limited range).
+    const inVideo = [73, 112, 198]
+    const inJpeg = [85, 104, 198]
+    const source = async (name: string, matrix: 'bt601' | 'bt709', tags: string[]) => {
+      const path = join(workDir, name)
+      await run(FFMPEG, [
+        '-hide_banner', '-y', '-f', 'lavfi', '-i', 'color=c=0xC02020:size=640x360:rate=24:duration=2,format=gbrp',
+        '-vf', `scale=out_color_matrix=${matrix}:out_range=tv,format=yuv420p,setparams=colorspace=${tags[0] ?? 'unknown'}`,
+        '-c:v', 'libx264', path,
+      ])
+      return path
+    }
+    const cases = [
+      { path: await source('sd.mp4', 'bt601', ['smpte170m']) },
+      { path: await source('hd.mp4', 'bt709', ['bt709']) },
+      { path: await source('bare-sd.mp4', 'bt601', []), matrix: 'bt601' as const },
+      { path: await source('bare-hd.mp4', 'bt709', []), matrix: 'bt709' as const },
+    ]
+    for (const [i, { path, matrix }] of cases.entries()) {
+      const out = join(workDir, `colour-${i}.mp4`)
+      await encodeSegment(
+        { input: path, seek: 'range', startMs: 0, endMs: 1000, silent: false, matrix },
+        { maxWidth: 320, fps: 12, stripAudio: true },
+        out,
+      )
+      expect(await probeStreams(out)).toMatch(/bt709/)
+      const still = join(workDir, `colour-${i}.jpg`)
+      await toStill(path, still, { frameMs: 0, maxWidth: 320, jpeg: true, matrix })
+      for (const [file, want] of [[out, inVideo], [still, inJpeg]] as const) {
+        const got = await stored(file)
+        for (const [plane, value] of got.entries()) expect(Math.abs(value - want[plane]), `${file} ${got}`).toBeLessThan(4)
+      }
+    }
+  }, 120_000)
+
   it('replaces audio with silence for a muted clip but keeps the stream layout', async () => {
     const out = join(workDir, 'muted.mp4')
     await encodeSegment(

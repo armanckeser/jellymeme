@@ -7,6 +7,7 @@ import type {
   SystemInfo,
 } from './types'
 import { msToTicks } from './types'
+import { unreachable } from './unreachable'
 
 export class JellyfinError extends Error {
   constructor(
@@ -92,7 +93,7 @@ export class JellyfinClient {
       throw new JellyfinError(
         cause instanceof Error && cause.name === 'TimeoutError'
           ? `Jellyfin did not respond within ${timeoutMs / 1000}s for ${path}.`
-          : `Could not reach Jellyfin at ${this.baseUrl}. Is the server running and the URL correct?`,
+          : unreachable(this.baseUrl),
       )
     }
     if (!res.ok) {
@@ -430,7 +431,7 @@ export async function signInToJellyfin(
       signal: AbortSignal.timeout(METADATA_TIMEOUT_MS),
     })
   } catch {
-    throw new JellyfinError(`Could not reach Jellyfin at ${baseUrl}`)
+    throw new JellyfinError(unreachable(baseUrl))
   }
   if (res.status === 401) throw new JellyfinError('Jellyfin did not accept that username and password', 401)
   if (!res.ok) throw new JellyfinError(`Jellyfin answered ${res.status} to the sign-in`, res.status)

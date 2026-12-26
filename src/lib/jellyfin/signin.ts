@@ -2,6 +2,7 @@
 // users a server shows on its login screen, and Quick Connect. None of these need a token.
 import { createSocket } from 'node:dgram'
 import { JellyfinError } from './client'
+import { unreachable } from './unreachable'
 
 const CLIENT_AUTH = 'MediaBrowser Client="Jellymeme", Device="Jellymeme", DeviceId="jellymeme-server", Version="1"'
 const TIMEOUT_MS = 2_000
@@ -24,7 +25,7 @@ async function jellyfin<T>(baseUrl: string, path: string, init?: RequestInit): P
       cache: 'no-store',
     })
   } catch {
-    throw new JellyfinError(`Could not reach Jellyfin at ${baseUrl}`)
+    throw new JellyfinError(unreachable(baseUrl))
   }
   if (!res.ok) throw new JellyfinError(`Jellyfin answered ${res.status}`, res.status)
   const text = await res.text()

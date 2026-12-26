@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # ---- dependencies ----------------------------------------------------------
-FROM node:22-bookworm-slim AS deps
+# This stage and the next run on the building machine's own architecture, because emulating the other one takes
+# half an hour. The JavaScript is the same for both; the few native files are swapped at the end of the build stage.
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS deps
 WORKDIR /app
 
 # better-sqlite3 builds a native addon; python3 and a toolchain are needed only here.
@@ -31,19 +33,35 @@ RUN npm ci \
 
 # ---- build -----------------------------------------------------------------
 FROM deps AS build
+ARG BUILDARCH TARGETARCH
 WORKDIR /app
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Drop the dev tooling (TypeScript, ESLint, Vitest...) once the build no longer needs it. prune only
-# removes packages, so the better-sqlite3 addon rebuilt above stays.
-RUN npm run build && npm prune --omit=dev
+RUN npm run build
 
-# Leave out what a CPU-only Linux container never loads, about 1 GB: the CUDA provider, ONNX Runtime for other
-# systems, its browser build, the musl compiler, and ffmpeg-static's binary (Debian's ffmpeg is used, see below).
-RUN set -eu; arch=$(node -p process.arch); \
+# Leave out what a CPU-only Linux container never loads: the CUDA provider, ONNX Runtime for other systems, the
+# musl and WebAssembly builds of sharp, and ffmpeg-static's binary (Debian's ffmpeg is used, see below).
+RUN set -eu; cd .next/standalone; arch=$(echo "$TARGETARCH" | sed s/amd64/x64/); \
     find node_modules -path '*/onnxruntime-node/bin/napi-v*/*/*' -prune -type d ! -path "*/linux/$arch" -exec rm -rf {} +; \
     find node_modules -name 'libonnxruntime_providers_*' -delete; \
-    rm -rf node_modules/onnxruntime-web node_modules/@next/swc-linux-*-musl node_modules/ffmpeg-static/ffmpeg
+    rm -rf node_modules/@img/*musl* node_modules/@img/*wasm* node_modules/ffmpeg-static/ffmpeg
+
+# Building for the other architecture: replace the packages that hold native code, and compile better-sqlite3 for it.
+RUN set -eu; [ "$TARGETARCH" != "$BUILDARCH" ] || exit 0; \
+    case "$TARGETARCH" in \
+      arm64) arch=arm64 cpu=aarch64 gcc=g++-aarch64-linux-gnu ;; \
+      amd64) arch=x64 cpu=x86_64 gcc=g++-x86-64-linux-gnu ;; \
+    esac; \
+    apt-get update; apt-get install -y --no-install-recommends "$gcc"; \
+    modules=/app/.next/standalone/node_modules; \
+    mkdir /target; cp package.json package-lock.json /target/; cd /target; \
+    npm ci --ignore-scripts --os=linux --cpu="$arch" --libc=glibc; \
+    rm -rf "$modules"/@img/sharp-* "$modules"/sqlite-vec-linux-* "$modules"/better-sqlite3/build; \
+    cp -r node_modules/@img/sharp-*linux-"$arch" "$modules/@img/"; \
+    cp -r "node_modules/sqlite-vec-linux-$arch" "$modules/"; \
+    cd /app/node_modules/better-sqlite3; \
+    CC="$cpu-linux-gnu-gcc" CXX="$cpu-linux-gnu-g++" npm run build-release -- --arch="$arch"; \
+    cp build/Release/better_sqlite3.node "$modules/better-sqlite3/prebuilds/linux-$arch.node"
 
 # ---- runtime ---------------------------------------------------------------
 FROM node:22-bookworm-slim AS runtime
@@ -70,12 +88,17 @@ ENV NODE_ENV=production \
     JELLYMEME_DATA=/data \
     JELLYMEME_RENDERS=/data/renders \
     JELLYMEME_FFMPEG=/usr/bin/ffmpeg \
+    HOSTNAME=0.0.0.0 \
     PORT=8080
 
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/.next ./.next
-COPY --from=build --chown=node:node /app/package.json ./package.json
-COPY --from=build --chown=node:node /app/next.config.ts ./next.config.ts
+# The server and only the packages it uses (next.config.ts). Copied by name, because .next/standalone also holds
+# most of the repository, and without the static files, which Next leaves out of it.
+COPY --from=build --chown=node:node /app/.next/standalone/server.js /app/.next/standalone/package.json ./
+COPY --from=build --chown=node:node /app/.next/standalone/node_modules ./node_modules
+# Fail the build, not the user's server, when a native file is missing or for the wrong architecture.
+RUN node --input-type=module -e "import Database from 'better-sqlite3'; import * as vec from 'sqlite-vec'; import 'sharp'; import 'onnxruntime-node'; vec.load(new Database(':memory:'))"
+COPY --from=build --chown=node:node /app/.next/standalone/.next ./.next
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 # Read at runtime to create the database.
 COPY --from=build --chown=node:node /app/src/lib/db/schema.sql ./src/lib/db/schema.sql
@@ -93,6 +116,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["npm", "run", "start"]
+CMD ["node", "server.js"]
 
 LABEL org.opencontainers.image.title="Jellymeme"       org.opencontainers.image.licenses="AGPL-3.0-only"

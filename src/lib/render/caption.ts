@@ -24,6 +24,9 @@ export const assCanvas = (width: number): { width: number; height: number } => (
   height: Math.round((width * 9) / 16),
 })
 
+/** Downloads under way, so clips of one video that render side by side share one. */
+const loading = new Map<string, Promise<Cue[]>>()
+
 /** Original subtitle cues for a video, fetched once per run and reused. */
 export async function cuesForVideo(
   client: JellyfinClient,
@@ -33,6 +36,14 @@ export async function cuesForVideo(
   const cached = cache.get(videoId)
   if (cached) return cached
 
+  const started = loading.get(videoId) ?? loadCues(client, videoId).finally(() => loading.delete(videoId))
+  loading.set(videoId, started)
+  const cues = await started
+  cache.set(videoId, cues)
+  return cues
+}
+
+async function loadCues(client: JellyfinClient, videoId: string): Promise<Cue[]> {
   const row = getDb()
     .prepare('SELECT media_source_id, subtitle_index FROM video WHERE id = ?')
     .get(videoId) as { media_source_id: string | null; subtitle_index: number | null } | undefined
@@ -58,7 +69,6 @@ export async function cuesForVideo(
     }
   }
 
-  cache.set(videoId, cues)
   return cues
 }
 

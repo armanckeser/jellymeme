@@ -31,7 +31,7 @@
 - **Jellyfin 10.9 or newer.** Tested on 10.11.7 and 12.4. Plex isn't supported.
 - **English text subtitles:** SRT, ASS or a text track inside the MKV. Picture subtitles (PGS, VobSub) are skipped.
 - **Lines people say.** A silent gag has no words to search for.
-- **64-bit Intel, AMD or ARM, no GPU.** The image takes about 1.2 GB of disk, and Jellymeme about 500 MB of memory at rest. The first run downloads a 90 MB search model. For each search, Jellyfin converts 8 short clips, two at a time.
+- **64-bit Intel, AMD or ARM, no GPU.** The image takes about 800 MB of disk, and Jellymeme about 500 MB of memory at rest. The first run downloads a 90 MB search model. Each search makes 8 short clips, up to four at a time, and Jellyfin converts the video only for HDR and unusual files.
 
 ## Install
 
@@ -39,6 +39,7 @@
 docker run -d --name jellymeme --restart unless-stopped \
   -p 8080:8080 -v jellymeme-data:/data \
   -e AUTH_PASSWORD=change-me \
+  --add-host host.docker.internal:host-gateway \
   ghcr.io/armanckeser/jellymeme:latest
 ```
 

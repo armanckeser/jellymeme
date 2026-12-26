@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useStarLine } from '@/components/StarLine'
 import { Button, cx, formatTime } from '@/components/ui'
 import { homeOnly } from '@/lib/reach'
 import { copyText, shareFile } from '@/lib/share'
@@ -14,26 +15,27 @@ const media = (id: string, file: string) => `/v1/media/${id}/${file}`
 const warmGif = (match: GridMatch) => void fetch(media(match.gifId, 'original.gif')).catch(() => {})
 
 /**
- * Loads the clips two at a time (what the server renders at once) in result order, so the top results play first.
- * MP4s, because one is a tenth of the GIF. No still before the clip: nearly all the cost is Jellyfin starting a
- * transcode, so a still takes as long as the clip. True once a clip can play, false if it failed.
+ * Loads the top result's clip by itself, so it plays as soon as it can, then the rest in order, four at a time
+ * (the most the server renders at once).
+ * MP4s, because one is a tenth of the GIF. True once a clip can play, false if it failed.
  */
 function useClips(matches: GridMatch[]): Map<string, boolean> {
   const [clips, setClips] = useState<Map<string, boolean>>(new Map())
   useEffect(() => {
     let cancelled = false
-    const queue = [...matches]
-    const next = async (): Promise<void> => {
-      const match = queue.shift()
-      if (!match || cancelled) return
+    const load = async (match: GridMatch) => {
       const loaded = await fetch(media(match.gifId, 'original.mp4'))
         .then(async (response) => response.ok && (await response.blob()).size > 0)
         .catch(() => false)
       if (!cancelled) setClips((current) => new Map(current).set(match.gifId, loaded))
-      return next()
     }
-    void next()
-    void next()
+    const queue = matches.slice(1)
+    const loadRest = async () => {
+      for (let match = queue.shift(); match && !cancelled; match = queue.shift()) await load(match)
+    }
+    void load(matches[0]).then(() => {
+      for (let i = 0; i < 4; i++) void loadRest()
+    })
     return () => {
       cancelled = true
     }
@@ -41,7 +43,7 @@ function useClips(matches: GridMatch[]): Map<string, boolean> {
   return clips
 }
 
-async function shareGif(match: GridMatch): Promise<boolean> {
+async function shareGif(match: GridMatch) {
   const blob = await fetch(media(match.gifId, 'original.gif')).then((response) => response.blob())
   return shareFile(new File([blob], `${match.titleName.replace(/[^\w-]+/g, '-')}.gif`, { type: 'image/gif' }))
 }
@@ -66,6 +68,7 @@ export function ResultGrid({
   const clips = useClips(matches)
   const [open, setOpen] = useState<number | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const star = useStarLine()
   // Only rendered after a search, so always in the browser.
   const [onlyHere] = useState(() => typeof location !== 'undefined' && homeOnly(location.hostname))
 
@@ -79,13 +82,15 @@ export function ResultGrid({
     warmGif(match)
     await copyText(new URL(media(match.gifId, 'original.gif'), location.href).href)
     setToast(onlyHere ? 'Link copied. The link only opens on your network.' : 'Link copied')
+    star.offer()
   }
 
   async function share(match: GridMatch) {
     setToast('Getting the GIF…')
-    const shared = await shareGif(match).catch(() => false)
+    const shared = await shareGif(match).catch(() => 'failed')
     setToast(null)
-    if (!shared) download(match)
+    if (shared === 'failed') download(match)
+    if (shared === 'shared') star.offer()
   }
 
   function download(match: GridMatch) {
@@ -93,6 +98,7 @@ export function ResultGrid({
     link.href = media(match.gifId, 'original.gif')
     link.download = `${match.titleName}.gif`
     link.click()
+    star.offer()
   }
 
   const reachNote = onlyHere && (
@@ -113,21 +119,7 @@ export function ResultGrid({
                 chosen && 'outline outline-2 outline-accent',
               )}
             >
-              {clips.get(match.gifId) ? (
-                <video
-                  src={media(match.gifId, 'original.mp4')}
-                  aria-label={match.text}
-                  className="block min-h-24 w-full"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                />
-              ) : (
-                <div className="grid aspect-video place-items-center bg-raised text-xs text-muted">
-                  {clips.has(match.gifId) ? 'This clip didn’t load' : 'Loading…'}
-                </div>
-              )}
+              <Moment match={match} clip={clips.get(match.gifId)} />
               <button
                 type="button"
                 onClick={() => {
@@ -177,6 +169,8 @@ export function ResultGrid({
         })}
       </div>
 
+      {!selected && star.line}
+
       {selected && open !== null && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setOpen(null)}>
           <div
@@ -200,6 +194,7 @@ export function ResultGrid({
               </Button>
             </div>
             {reachNote}
+            {star.line}
             <button
               type="button"
               onClick={() => onTogglePick(open)}
@@ -218,5 +213,51 @@ export function ResultGrid({
         </div>
       )}
     </>
+  )
+}
+
+/** A result's clip, with its first frame standing in until the clip is ready. */
+function Moment({ match, clip }: { match: GridMatch; clip: boolean | undefined }) {
+  // The server has no quick picture of HDR video, which leaves the plain box.
+  const [picture, setPicture] = useState<'loading' | 'shown' | 'none'>('loading')
+  const still = media(match.gifId, 'original.jpg?quick')
+
+  if (clip) {
+    return (
+      <video
+        src={media(match.gifId, 'original.mp4')}
+        poster={picture === 'shown' ? still : undefined}
+        aria-label={match.text}
+        className="block min-h-24 w-full"
+        autoPlay
+        loop
+        muted
+        playsInline
+      />
+    )
+  }
+  return (
+    <div className={cx('relative bg-raised', picture !== 'shown' && 'aspect-video')}>
+      {picture !== 'none' && (
+        // eslint-disable-next-line @next/next/no-img-element -- next/image is off, see next.config.ts
+        <img
+          src={still}
+          alt=""
+          onLoad={() => setPicture('shown')}
+          onError={() => setPicture('none')}
+          className={cx('block min-h-24 w-full', picture !== 'shown' && 'invisible absolute')}
+        />
+      )}
+      {picture === 'shown' && clip === undefined ? null : (
+        <p
+          className={cx(
+            'absolute inset-0 grid place-items-center text-xs',
+            picture === 'shown' ? 'bg-base/70 text-ink' : 'text-muted',
+          )}
+        >
+          {clip === false ? 'This clip didn’t load' : 'Loading…'}
+        </p>
+      )}
+    </div>
   )
 }

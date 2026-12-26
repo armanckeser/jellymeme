@@ -63,9 +63,24 @@ interface WorkerReply {
   error?: string
 }
 
-let worker: ChildProcess | null = null
-const pending = new Map<number, Pending>()
-let nextRequestId = 1
+/**
+ * One per server, so on `globalThis` rather than in this module: Next bundles
+ * instrumentation.ts apart from the routes, and each bundle gets its own copy of
+ * this file. With the state in the module, the worker warmed at startup is not
+ * the one searches use, and the model sits in memory twice.
+ */
+interface Embedder {
+  worker: ChildProcess | null
+  pending: Map<number, Pending>
+  nextRequestId: number
+}
+
+const shared = globalThis as typeof globalThis & { jellymemeEmbedder?: Embedder }
+const embedder = (shared.jellymemeEmbedder ??= {
+  worker: null,
+  pending: new Map(),
+  nextRequestId: 1,
+})
 
 /**
  * The embedding model runs in a child process.
@@ -78,7 +93,7 @@ let nextRequestId = 1
  * is the belt to that braces, and it covers the next such bug too.
  */
 function getWorker(): ChildProcess {
-  if (worker) return worker
+  if (embedder.worker) return embedder.worker
 
   // Reached by property lookup for the same reason the path is assembled: the
   // build-time scan matches a direct `fork(...)` call and nothing else.
@@ -96,47 +111,47 @@ function getWorker(): ChildProcess {
   })
 
   child.on('message', (reply: WorkerReply) => {
-    const waiting = pending.get(reply.id)
+    const waiting = embedder.pending.get(reply.id)
     if (!waiting) return
-    pending.delete(reply.id)
+    embedder.pending.delete(reply.id)
     if (reply.error) waiting.reject(new Error(reply.error))
     else waiting.resolve(reply.vectors ?? [])
   })
 
   child.on('exit', (code, signal) => {
-    worker = null
+    embedder.worker = null
     // Everything in flight died with it. Failing them explicitly is what turns a
     // silent hang into an error the index job can report against one episode.
     const reason = signal ? `signal ${signal}` : `exit code ${code}`
-    for (const [id, waiting] of pending) {
-      pending.delete(id)
+    for (const [id, waiting] of embedder.pending) {
+      embedder.pending.delete(id)
       waiting.reject(new EmbedderCrashed(reason))
     }
   })
 
   child.on('error', (error) => {
-    worker = null
-    for (const [id, waiting] of pending) {
-      pending.delete(id)
+    embedder.worker = null
+    for (const [id, waiting] of embedder.pending) {
+      embedder.pending.delete(id)
       waiting.reject(new EmbedderCrashed(error.message))
     }
   })
 
   // The server must be able to exit without waiting for the model to unload.
   child.unref()
-  worker = child
+  embedder.worker = child
   return child
 }
 
 function requestEmbedding(texts: string[]): Promise<number[][]> {
   const child = getWorker()
-  const id = nextRequestId++
+  const id = embedder.nextRequestId++
 
   return new Promise<number[][]>((resolve, reject) => {
-    pending.set(id, { resolve, reject })
+    embedder.pending.set(id, { resolve, reject })
     child.send({ id, texts }, (error) => {
       if (!error) return
-      pending.delete(id)
+      embedder.pending.delete(id)
       reject(new EmbedderCrashed(error.message))
     })
   })
@@ -176,6 +191,6 @@ export async function embedOne(text: string): Promise<Float32Array> {
 
 /** Stops the embedding process. Tests use this; the server has no reason to. */
 export function stopEmbedder(): void {
-  worker?.kill()
-  worker = null
+  embedder.worker?.kill()
+  embedder.worker = null
 }

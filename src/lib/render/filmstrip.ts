@@ -4,6 +4,7 @@ import { TILE_HEIGHT, TILE_WIDTH, type FilmstripPlan } from '@/lib/montage/films
 import { cachedArtefact } from './cache'
 import { encodeFilmstrip } from './ffmpeg'
 import { FILMSTRIP_DIR } from './paths'
+import { readVideo } from './source'
 
 /**
  * The sprite behind the editor's trim timeline.
@@ -46,20 +47,20 @@ export async function buildFilmstrip(
   return cachedArtefact(
     { directory: FILMSTRIP_DIR, key: cacheKey(videoId, plan), extension: 'jpg' },
     (outputPath) =>
-      encodeFilmstrip(
-        {
-          input: client.segmentUrl(
-            videoId,
-            plan.startMs,
-            SOURCE_WIDTH,
-            `filmstrip-${randomUUID()}`,
+      readVideo(
+        client,
+        { videoId, startMs: plan.startMs, maxWidth: SOURCE_WIDTH, session: `filmstrip-${randomUUID()}` },
+        (source) =>
+          encodeFilmstrip(
+            {
+              ...source,
+              durationMs: plan.endMs - plan.startMs,
+              tiles: plan.tiles,
+              tileWidth: TILE_WIDTH,
+              tileHeight: TILE_HEIGHT,
+            },
+            outputPath,
           ),
-          durationMs: plan.endMs - plan.startMs,
-          tiles: plan.tiles,
-          tileWidth: TILE_WIDTH,
-          tileHeight: TILE_HEIGHT,
-        },
-        outputPath,
       ),
   )
 }

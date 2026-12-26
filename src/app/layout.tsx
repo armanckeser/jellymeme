@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 href="/"
                 className="whitespace-nowrap rounded-lg px-2 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink sm:px-2.5"
               >
-                Your shows
+                Search
               </Link>
               {demo ? null : (
                 <>

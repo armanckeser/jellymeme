@@ -65,6 +65,8 @@ export function AddShowsView({
   }, [])
 
   const jobsByTitle = useMemo(() => new Map(jobs.map((job) => [job.titleId, job])), [jobs])
+  const ready = titles.filter((title) => cardState(title, jobsByTitle.get(title.id), false) === 'searchable').length
+  const [readyBefore] = useState(ready)
   const working = jobs.some((job) => job.status === 'running' || job.status === 'queued')
 
   // Poll only while something is indexing, then stop.
@@ -167,6 +169,19 @@ export function AddShowsView({
       </div>
 
       {error && <Banner>{error}</Banner>}
+
+      {ready > 0 && (working || ready > readyBefore) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-accent/40 bg-surface px-3.5 py-2.5">
+          <p role="status" className="min-w-0 flex-1 text-sm">
+            Ready. Type a line you remember.
+          </p>
+          <Link href="/">
+            <Button size="sm" variant="primary">
+              Search
+            </Button>
+          </Link>
+        </div>
+      )}
 
       {working && (
         <Banner tone="info">

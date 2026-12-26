@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createServer, type Server } from 'node:http'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -95,6 +95,29 @@ That was a very small television and a very large throw.
   closingSceneEpisode(),
 ]
 
+/** ep-3 is HDR, so its video has to come through the tone-mapping transcode. */
+const VIDEO_RANGE: Record<string, { VideoRange: string; VideoRangeType: string }> = {
+  'ep-1': { VideoRange: 'SDR', VideoRangeType: 'SDR' },
+  'ep-2': { VideoRange: 'SDR', VideoRangeType: 'SDR' },
+  'ep-3': { VideoRange: 'HDR', VideoRangeType: 'HDR10' },
+}
+
+const mediaSources = (id: string) => [
+    {
+      Id: `ms-${id}`,
+      Path: `/media/${id}.mkv`,
+      Container: 'mkv',
+      MediaStreams: [
+        { Index: 0, Type: 'Video', Codec: 'h264', Language: null, DisplayTitle: '1080p', IsDefault: true, IsForced: false, IsExternal: false, IsTextSubtitleStream: false, Width: 640, Height: 360, BitDepth: 8, ...VIDEO_RANGE[id] },
+        { Index: 1, Type: 'Audio', Codec: 'aac', Language: 'eng', DisplayTitle: 'English', IsDefault: true, IsForced: false, IsExternal: false, IsTextSubtitleStream: false },
+        // A forced track and a bitmap track, to prove track selection works.
+        { Index: 2, Type: 'Subtitle', Codec: 'subrip', Language: 'eng', DisplayTitle: 'English (Forced)', IsDefault: false, IsForced: true, IsExternal: false, IsTextSubtitleStream: true },
+        { Index: 3, Type: 'Subtitle', Codec: 'pgssub', Language: 'eng', DisplayTitle: 'English (PGS)', IsDefault: false, IsForced: false, IsExternal: false, IsTextSubtitleStream: false },
+        { Index: 4, Type: 'Subtitle', Codec: 'subrip', Language: 'eng', DisplayTitle: 'English', IsDefault: true, IsForced: false, IsExternal: false, IsTextSubtitleStream: true },
+      ],
+    },
+  ]
+
 /** One SRT cue per line of dialogue, two seconds long, at the second given. */
 function toSrt(lines: { atSecond: number; text: string }[]): string {
   const clock = (seconds: number) =>
@@ -147,6 +170,9 @@ maybe('end-to-end against a mock Jellyfin server', () => {
   let ffmpegBin: string
   /** Every path the mock was asked for, so tests can assert which one export used. */
   const requested: { path: string; query: URLSearchParams }[] = []
+  const videoReads = (kind: '/stream' | '/stream.mp4') => requested.filter((r) => r.path.endsWith(kind))
+  /** Makes the mock answer 403 for original files. */
+  let refuseOriginals = false
   /**
    * How many subtitle transcodes the mock ever had open at once.
    *
@@ -212,7 +238,8 @@ maybe('end-to-end against a mock Jellyfin server', () => {
         const series = { Id: SERIES_ID, Name: 'Test Show', Type: 'Series', ProductionYear: 2005 }
         // `ids` is honoured, because that is the lookup the client has to use.
         const ids = url.searchParams.get('ids')?.split(',')
-        const items = ids ? [series].filter((item) => ids.includes(item.Id)) : [series]
+        const episodes = EPISODES.map((ep) => ({ Id: ep.id, Name: ep.name, Type: 'Episode', MediaSources: mediaSources(ep.id) }))
+        const items = ids ? [series, ...episodes].filter((item) => ids.includes(item.Id)) : [series]
         return send({ Items: items, TotalRecordCount: items.length, StartIndex: 0 })
       }
 
@@ -232,21 +259,7 @@ maybe('end-to-end against a mock Jellyfin server', () => {
             IndexNumber: ep.episode,
             ParentIndexNumber: ep.season,
             RunTimeTicks: 90 * 10_000_000,
-            MediaSources: [
-              {
-                Id: `ms-${ep.id}`,
-                Path: `/media/${ep.id}.mkv`,
-                Container: 'mkv',
-                MediaStreams: [
-                  { Index: 0, Type: 'Video', Codec: 'h264', Language: null, DisplayTitle: '1080p', IsDefault: true, IsForced: false, IsExternal: false, IsTextSubtitleStream: false },
-                  { Index: 1, Type: 'Audio', Codec: 'aac', Language: 'eng', DisplayTitle: 'English', IsDefault: true, IsForced: false, IsExternal: false, IsTextSubtitleStream: false },
-                  // A forced track and a bitmap track, to prove track selection works.
-                  { Index: 2, Type: 'Subtitle', Codec: 'subrip', Language: 'eng', DisplayTitle: 'English (Forced)', IsDefault: false, IsForced: true, IsExternal: false, IsTextSubtitleStream: true },
-                  { Index: 3, Type: 'Subtitle', Codec: 'pgssub', Language: 'eng', DisplayTitle: 'English (PGS)', IsDefault: false, IsForced: false, IsExternal: false, IsTextSubtitleStream: false },
-                  { Index: 4, Type: 'Subtitle', Codec: 'subrip', Language: 'eng', DisplayTitle: 'English', IsDefault: true, IsForced: false, IsExternal: false, IsTextSubtitleStream: true },
-                ],
-              },
-            ],
+            MediaSources: mediaSources(ep.id),
           })),
           TotalRecordCount: EPISODES.length,
           StartIndex: 0,
@@ -302,6 +315,10 @@ maybe('end-to-end against a mock Jellyfin server', () => {
       }
 
       if (/^\/Videos\/[^/]+\/stream$/.test(path)) {
+        if (refuseOriginals) {
+          res.writeHead(403)
+          return res.end()
+        }
         const range = req.headers.range
         const m = range && /bytes=(\d+)-(\d*)/.exec(range)
         const start = m ? Number(m[1]) : 0
@@ -675,18 +692,9 @@ maybe('end-to-end against a mock Jellyfin server', () => {
     expect(actualMs).toBeGreaterThan(expectedMs - 500)
     expect(actualMs).toBeLessThan(expectedMs + 500)
 
-    /*
-     * Export must read through the transcoder, not the original file: that is
-     * what tone maps HDR to SDR, and reading the original is why exports came
-     * out washed out. Stream copy must be off or Jellyfin can hand back the
-     * original packets and skip the conversion.
-     */
-    const transcodeReads = requested.filter((r) => r.path.endsWith('/stream.mp4'))
-    expect(transcodeReads.length).toBeGreaterThan(0)
-    for (const read of transcodeReads) {
-      expect(read.query.get('allowVideoStreamCopy')).toBe('false')
-      expect(read.query.get('startTimeTicks')).toBeTruthy()
-    }
+    // Both clips are plain SDR, so nothing had to wait for a transcode.
+    expect(videoReads('/stream').length).toBeGreaterThan(0)
+    expect(videoReads('/stream.mp4')).toEqual([])
   }, 300_000)
 
   it('renders a still image with a burned-in custom caption', async () => {
@@ -765,35 +773,80 @@ maybe('end-to-end against a mock Jellyfin server', () => {
     const { buildFilmstrip } = await import('./render/filmstrip')
 
     const plan = planFilmstrip(60_000, 80_000)
-    const before = requested.filter((r) => r.path.endsWith('/stream.mp4')).length
+    const before = videoReads('/stream.mp4').length
 
     const paths = await Promise.all([
-      buildFilmstrip('ep-2', plan, client),
-      buildFilmstrip('ep-2', plan, client),
-      buildFilmstrip('ep-2', plan, client),
+      buildFilmstrip('ep-3', plan, client),
+      buildFilmstrip('ep-3', plan, client),
+      buildFilmstrip('ep-3', plan, client),
     ])
     expect(new Set(paths).size).toBe(1)
 
-    const duringConcurrentBuild = requested.filter((r) => r.path.endsWith('/stream.mp4')).length
+    const duringConcurrentBuild = videoReads('/stream.mp4').length
     expect(duringConcurrentBuild - before).toBe(1)
 
     // And once it is on disk, asking again reads nothing from Jellyfin at all.
-    await buildFilmstrip('ep-2', plan, client)
-    expect(requested.filter((r) => r.path.endsWith('/stream.mp4')).length).toBe(
+    await buildFilmstrip('ep-3', plan, client)
+    expect(videoReads('/stream.mp4').length).toBe(
       duringConcurrentBuild,
     )
   }, 180_000)
+
+  /*
+   * The tone-mapping transcode is what keeps HDR from coming out washed out. Stream copy must be off or
+   * Jellyfin can hand back the original packets and skip the conversion.
+   */
+  it('reads HDR video through the transcode, never the original', async () => {
+    const { mediaPath } = await import('./giphy/media')
+    const originals = videoReads('/stream').length
+    await mediaPath('e2e-hdr', { videoId: 'ep-3', startMs: 1000, endMs: 2000 }, 'original', 'mp4', client)
+
+    expect(videoReads('/stream').length).toBe(originals)
+    const query = videoReads('/stream.mp4').at(-1)!.query
+    expect(query.get('allowVideoStreamCopy')).toBe('false')
+    expect(query.get('startTimeTicks')).toBe('10000000')
+  }, 60_000)
+
+  it('offers a quick picture only where it does not cost a transcode', async () => {
+    const { hasQuickStill, mediaPath } = await import('./giphy/media')
+    const quick = (videoId: string) =>
+      hasQuickStill(`e2e-quick-${videoId}`, { videoId, startMs: 1000, endMs: 2000 }, 'original', client)
+
+    expect(await quick('ep-1')).toBe(true)
+    expect(await quick('ep-3')).toBe(false)
+    // Once it exists it is as quick as any other.
+    await mediaPath('e2e-quick-ep-3', { videoId: 'ep-3', startMs: 1000, endMs: 2000 }, 'original', 'jpg', client)
+    expect(await quick('ep-3')).toBe(true)
+  }, 60_000)
+
+  it('falls back to the transcode when Jellyfin refuses the original, without logging the token', async () => {
+    const { mediaPath } = await import('./giphy/media')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const secret = 'token-never-logged'
+    const other = new JellyfinClient({ baseUrl: jellyfinUrl, apiKey: secret })
+    refuseOriginals = true
+    try {
+      for (const format of ['jpg', 'mp4'] as const) {
+        const path = await mediaPath('e2e-refused', { videoId: 'ep-2', startMs: 1000, endMs: 2000 }, 'original', format, other)
+        expect(statSync(path).size).toBeGreaterThan(1000)
+      }
+    } finally {
+      refuseOriginals = false
+    }
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(secret)
+    warn.mockRestore()
+  }, 60_000)
 
   it('makes a GIF from the MP4 the result grid already asked for, and several at once', async () => {
     const { mediaPath } = await import('./giphy/media')
     const media = (startMs: number, format: 'gif' | 'mp4') =>
       mediaPath(`e2e-${startMs}`, { videoId: 'ep-1', startMs, endMs: startMs + 1000 }, 'original', format, client)
-    const transcodes = () => requested.filter((r) => r.path.endsWith('/stream.mp4')).length
 
     await media(1000, 'mp4')
-    const before = transcodes()
+    const before = videoReads('/stream').length
     await media(1000, 'gif')
-    expect(transcodes()).toBe(before)
+    expect(videoReads('/stream').length).toBe(before)
 
     // More GIFs than render slots: each waits for its own MP4, which must still get a slot.
     const gifs = await Promise.all([2000, 3000, 4000, 5000].map((startMs) => media(startMs, 'gif')))

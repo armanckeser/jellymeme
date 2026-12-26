@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { getDb } from '@/lib/db'
-import { audioStreamFor } from '@/lib/jellyfin/audio'
 import { JellyfinClient } from '@/lib/jellyfin/client'
 import type { Cue } from '@/lib/subtitles/parse'
 import { writeCaptionFile } from './caption'
@@ -18,6 +17,7 @@ import {
   RenderError,
 } from './ffmpeg'
 import { RENDER_DIR } from './paths'
+import { PARALLEL_CLIPS, readVideo } from './source'
 import {
   activeMatch,
   clipBounds,
@@ -91,11 +91,34 @@ function updateRender(id: string, patch: Partial<RenderRow>) {
     .run(...fields.map((f) => (patch as Record<string, unknown>)[f]), Date.now(), id)
 }
 
+interface Span {
+  startMs: number
+  endMs: number
+}
+
+/**
+ * The few frames of a cut around the one a still freezes, so nothing else has to be encoded.
+ *
+ * `frameMs` counts from the start of the finished cut. Past its end means the last frame.
+ */
+export function momentOf<T extends Span>(spans: T[], { frameMs, fps }: Pick<RenderSettings, 'frameMs' | 'fps'>): T {
+  const frames = Math.ceil(2000 / fps)
+  let left = frameMs
+  let index = 0
+  while (index < spans.length - 1 && left >= spans[index].endMs - spans[index].startMs) {
+    left -= spans[index].endMs - spans[index].startMs
+    index++
+  }
+  const span = spans[index]
+  const startMs = Math.max(span.startMs, Math.min(span.startMs + left, span.endMs - frames))
+  return { ...span, startMs, endMs: startMs + frames }
+}
+
 /**
  * Renders a montage to a single file.
  *
  * Each clip is encoded to a normalised segment read straight from Jellyfin over
- * HTTP, then the segments are concatenated with a stream copy. GIF and WebM are
+ * HTTP, a few at a time, then the segments are concatenated with a stream copy. GIF and WebM are
  * produced by converting the assembled MP4, so the expensive per-clip work
  * happens exactly once regardless of output format.
  */
@@ -112,62 +135,74 @@ export async function runRender(
     updateRender(renderId, { status: 'running', stage: 'preparing', progress: 0 })
     await ensureDir(RENDER_DIR)
 
-    const renderable = montage.clips.filter((clip) => activeMatch(clip) && clipBounds(clip))
-    if (renderable.length === 0) {
+    const usable = montage.clips.flatMap((clip) => {
+      const match = activeMatch(clip)
+      const bounds = clipBounds(clip)
+      return match && bounds ? [{ clip, videoId: match.videoId, ...bounds }] : []
+    })
+    if (usable.length === 0) {
       throw new RenderError('No clips have a matched scene to render')
     }
+    const still = isStillFormat(settings.format)
+    const renderable = still ? [momentOf(usable, settings)] : usable
 
-    const segmentPaths: string[] = []
-
-    for (let i = 0; i < renderable.length; i++) {
-      const clip = renderable[i]
-      const match = activeMatch(clip)!
-      const bounds = clipBounds(clip)!
-
-      updateRender(renderId, {
-        stage: `encoding clip ${i + 1} of ${renderable.length}`,
-        // Encoding is ~85% of the work; the tail is concat and conversion.
-        progress: (i / renderable.length) * 0.85,
-      })
-
-      const assPath = await writeCaptionFile(
-        {
-          caption: resolveCaption(clip, montage.caption),
-          videoId: match.videoId,
-          startMs: bounds.startMs,
-          endMs: bounds.endMs,
-          width: settings.maxWidth,
-        },
-        client,
-        cueCache,
-        join(workDir, `cap-${i}.ass`),
+    // One after another: clips of one video share its subtitles, and Jellyfin stalls on being asked twice at once.
+    const captions: (string | undefined)[] = []
+    for (const [i, { clip, videoId, startMs, endMs }] of renderable.entries()) {
+      captions.push(
+        await writeCaptionFile(
+          {
+            caption: resolveCaption(clip, montage.caption),
+            videoId,
+            startMs,
+            endMs,
+            width: settings.maxWidth,
+          },
+          client,
+          cueCache,
+          join(workDir, `cap-${i}.ass`),
+        ),
       )
-
-      const segmentPath = join(workDir, `seg-${String(i).padStart(3, '0')}.mp4`)
-      await encodeSegment(
-        {
-          // Read through Jellyfin's transcoder rather than from the original
-          // file: it tone maps HDR to SDR on its GPU. Reading the original left
-          // PQ-tagged pixels in an 8-bit file, which looks washed out on every
-          // ordinary display, and it is what the editor's preview now shows.
-          input: client.segmentUrl(
-            match.videoId,
-            bounds.startMs,
-            settings.maxWidth,
-            `render-${renderId}-${i}`,
-            await audioStreamFor(client, match.videoId),
-          ),
-          seek: 'positioned',
-          startMs: bounds.startMs,
-          endMs: bounds.endMs,
-          assPath,
-          silent: clip.muted,
-        },
-        { maxWidth: settings.maxWidth, fps: settings.fps, stripAudio: settings.stripAudio },
-        segmentPath,
-      )
-      segmentPaths.push(segmentPath)
     }
+
+    const segmentPaths = renderable.map((_, i) => join(workDir, `seg-${String(i).padStart(3, '0')}.mp4`))
+    let next = 0
+    let done = 0
+    const encodeClips = async () => {
+      while (next < renderable.length) {
+        const i = next++
+        const { clip, videoId, startMs, endMs } = renderable[i]
+        await readVideo(
+          client,
+          {
+            videoId,
+            startMs,
+            maxWidth: settings.maxWidth,
+            session: `render-${renderId}-${i}`,
+          },
+          (source) =>
+            encodeSegment(
+              { ...source, endMs, assPath: captions[i], silent: clip.muted },
+              { maxWidth: settings.maxWidth, fps: settings.fps, stripAudio: settings.stripAudio },
+              segmentPaths[i],
+            ),
+        ).catch((error) => {
+          next = renderable.length
+          throw error
+        })
+        done++
+        updateRender(renderId, {
+          stage: `encoded ${done} of ${renderable.length} clips`,
+          // Encoding is ~85% of the work; the tail is concat and conversion.
+          progress: (done / renderable.length) * 0.85,
+        })
+      }
+    }
+    updateRender(renderId, { stage: `encoded 0 of ${renderable.length} clips` })
+    // Settled rather than all, so a failure doesn't delete the work folder under clips still being encoded.
+    const workers = await Promise.allSettled(Array.from({ length: PARALLEL_CLIPS }, encodeClips))
+    const failed = workers.find((worker) => worker.status === 'rejected')
+    if (failed) throw failed.reason
 
     updateRender(renderId, { stage: 'joining clips', progress: 0.88 })
     const joinedPath = join(workDir, 'joined.mp4')
@@ -175,10 +210,10 @@ export async function runRender(
 
     const outputPath = join(RENDER_DIR, `${renderId}.${settings.format}`)
 
-    if (isStillFormat(settings.format)) {
+    if (still) {
       updateRender(renderId, { stage: 'grabbing frame', progress: 0.92 })
       await toStill(joinedPath, outputPath, {
-        frameMs: settings.frameMs,
+        frameMs: 0,
         maxWidth: settings.maxWidth,
         jpeg: settings.format === 'jpg',
       })

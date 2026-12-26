@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
     '@huggingface/transformers',
     'ffmpeg-static',
   ],
+  // The image runs .next/standalone, which holds only the packages Next sees imported. It cannot see what
+  // scripts/embed-worker.mjs imports in its own process, or the library file sqlite-vec picks for the platform.
+  output: 'standalone',
+  outputFileTracingIncludes: {
+    '/**': [
+      './node_modules/@huggingface/**',
+      './node_modules/onnxruntime-{node,common}/**',
+      './node_modules/{sharp,detect-libc,semver}/**',
+      './node_modules/@img/**',
+      './node_modules/sqlite-vec-*/**',
+    ],
+  },
 }
 
 export default nextConfig

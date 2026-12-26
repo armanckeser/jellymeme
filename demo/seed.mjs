@@ -86,7 +86,7 @@ try {
   const apiKey = keys.Items.find((k) => k.AppName === 'jellymeme-demo').AccessToken
   writeFileSync('/demo/jellyfin/api-key', apiKey)
 
-  const jellymeme = spawn('npm', ['run', 'start'], {
+  const jellymeme = spawn('node', ['server.js'], {
     stdio: 'ignore',
     env: { ...process.env, PORT: '8080', JELLYFIN_URL: JF, JELLYFIN_API_KEY: apiKey, DEMO_MODE: '' },
   })

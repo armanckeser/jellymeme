@@ -34,6 +34,15 @@ export interface MediaStream {
   Width?: number | null
   AverageFrameRate?: number | null
   RealFrameRate?: number | null
+  /** `SDR`, `HDR` or `Unknown`; the type names the exact kind, like `HDR10` or `DOVIWithSDR`. */
+  VideoRange?: string | null
+  VideoRangeType?: string | null
+  ColorSpace?: string | null
+  ColorTransfer?: string | null
+  ColorPrimaries?: string | null
+  BitDepth?: number | null
+  IsInterlaced?: boolean | null
+  IsAnamorphic?: boolean | null
 }
 
 export interface MediaSource {

@@ -143,7 +143,7 @@ export function TitleView({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Link href="/" className="text-xs text-faint hover:text-muted">
-            ← Your shows
+            ← All shows
           </Link>
           <h1 className="mt-1 text-xl font-semibold">{title.name}</h1>
           <p className="mt-1 text-sm text-muted">

@@ -1,14 +1,14 @@
 /**
- * Opens the device's share sheet with the file. False when the browser has none for it, or refused because
+ * Opens the device's share sheet with the file. 'failed' when the browser has none for it, or refused because
  * the tap was too long ago. Browsers only offer one on https and localhost.
  */
-export async function shareFile(file: File): Promise<boolean> {
-  if (!navigator.canShare?.({ files: [file] })) return false
+export async function shareFile(file: File): Promise<'shared' | 'closed' | 'failed'> {
+  if (!navigator.canShare?.({ files: [file] })) return 'failed'
   try {
     await navigator.share({ files: [file] })
-    return true
+    return 'shared'
   } catch (error) {
-    return (error as Error).name === 'AbortError' // Closing the share sheet is not a failure.
+    return (error as Error).name === 'AbortError' ? 'closed' : 'failed'
   }
 }
 

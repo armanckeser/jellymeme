@@ -11,4 +11,4 @@ until curl -fs http://127.0.0.1:8096/System/Info/Public | grep -q StartupWizardC
 
 JELLYFIN_API_KEY=$(cat /demo/jellyfin/api-key)
 export JELLYFIN_API_KEY
-exec npm run start
+exec node server.js

@@ -118,6 +118,8 @@ export async function ffmpeg(args: string[]): Promise<string> {
       await new Promise((resolve) => setTimeout(resolve, 500))
       return once()
     })
+    // ffmpeg calls this a success, and the empty file would be cached and served as the clip.
+    if (/Output file is empty/i.test(stderr)) throw new RenderError('There is no video at that moment.')
     return stderr
   } catch (error) {
     const err = error as { stderr?: string; message: string; signal?: string | null }
@@ -186,11 +188,18 @@ export type SegmentSeek =
   /** The server already positioned the stream at the start; read from the top. */
   | 'positioned'
 
-export interface SegmentSpec {
+export interface VideoInput {
   /** Source URL (a Jellyfin stream) or local path. */
   input: string
   seek: SegmentSeek
   startMs: number
+  /** Which of the source's audio tracks to use, counted among audio tracks only. The first by default. */
+  audioTrack?: number
+  /** How to read colours the file does not describe. Leave out when it does. */
+  matrix?: 'bt601' | 'bt709'
+}
+
+export interface SegmentSpec extends VideoInput {
   endMs: number
   /** Path to an ASS file to burn in, if any. */
   assPath?: string
@@ -211,17 +220,51 @@ export interface EncodeOptions {
  * Every segment is normalised to the same width, frame rate, pixel format and
  * sample aspect ratio. That uniformity is what lets the concat demuxer stitch
  * the results with a stream copy instead of a second full re-encode.
+ *
+ * Colours are part of that: everything leaves as BT.709 and says so, which Jellyfin's transcodes already do.
+ * DVDs and other small video use BT.601, and a player that is told wrong shows reds as orange.
  */
-function videoFilter(options: EncodeOptions, assPath?: string): string {
+function videoFilter(options: EncodeOptions, { assPath, matrix, seek }: SegmentSpec): string {
+  const original = seek === 'range'
   const filters = [
     // Downscale only — never upscale a source that is already smaller.
-    `scale=min(iw\\,${options.maxWidth}):-2:flags=bicubic`,
+    `scale=min(iw\\,${options.maxWidth}):-2:flags=bicubic${original ? `:out_color_matrix=bt709:out_range=tv${readAs(matrix)}` : ''}`,
+    ...(original ? ['setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'] : []),
     'setsar=1',
     `fps=${options.fps}`,
   ]
   if (assPath) filters.push(`subtitles=${escapeFilterPath(assPath)}`)
   filters.push('format=yuv420p')
   return filters.join(',')
+}
+
+const readAs = (matrix: VideoInput['matrix']) => (matrix ? `:in_color_matrix=${matrix}` : '')
+
+/**
+ * Scale options that make a JPEG's colours right: a JPEG is always full-range BT.601, whatever the video was.
+ * The pixel format has to be named. Left to pick one, ffmpeg 7 skips the conversion without a word.
+ */
+const forJpeg = (matrix: VideoInput['matrix']) =>
+  `:out_color_matrix=bt601:out_range=pc${readAs(matrix)},format=yuv420p`
+
+/** A server that stops answering halfway through a file would otherwise hang the clip for good. */
+const giveUpOnSilence = (input: string) => (/^https?:/.test(input) ? ['-rw_timeout', '15000000'] : [])
+
+/** Opens a video at its start point, reading at most `durationSec` of a seekable one. */
+function openInput({ input, seek, startMs }: VideoInput, durationSec: number): string[] {
+  if (seek === 'positioned') return ['-i', input]
+  return [
+    ...giveUpOnSilence(input),
+    // -ss before -i makes ffmpeg seek with HTTP range requests rather than
+    // decoding from the start of the file. Seeking resets output timestamps to
+    // zero, so the duration can bound the input read.
+    '-ss',
+    (startMs / 1000).toFixed(3),
+    '-t',
+    durationSec.toFixed(3),
+    '-i',
+    input,
+  ]
 }
 
 /** Encodes one normalised segment. */
@@ -231,32 +274,22 @@ export async function encodeSegment(
   outputPath: string,
 ): Promise<void> {
   const durationSec = (spec.endMs - spec.startMs) / 1000
-  const args: string[] = []
-
-  if (spec.seek === 'range') {
-    // -ss before -i makes ffmpeg seek with HTTP range requests rather than
-    // decoding from the start of the file. Seeking resets output timestamps to
-    // zero, so the duration can bound the input read.
-    args.push('-ss', (spec.startMs / 1000).toFixed(3))
-    args.push('-t', durationSec.toFixed(3))
-  }
-
-  args.push('-i', spec.input)
+  const args = openInput(spec, durationSec)
 
   const needsSilentTrack = !options.stripAudio && spec.silent
   if (needsSilentTrack) {
     args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000')
   }
 
-  if (spec.seek === 'positioned') {
-    // A server-positioned transcode carries the source's own timestamps, which
-    // do not start at zero, so an input-side -t overshoots badly (a 12s request
-    // measured 20.2s). Bounding the output instead is exact.
-    args.push('-t', durationSec.toFixed(3))
-  }
+  // A server-positioned transcode carries the source's own timestamps, which
+  // do not start at zero, so an input-side -t overshoots badly (a 12s request
+  // measured 20.2s). Bounding the output instead is exact. A seeked source needs
+  // it too: when a cut falls on a frame, the input side lets one extra through.
+  args.push('-t', durationSec.toFixed(3))
 
-  args.push('-vf', videoFilter(options, spec.assPath))
-  args.push('-map', '0:v:0')
+  args.push('-vf', videoFilter(options, spec))
+  // V skips cover art, which some files carry as a video track.
+  args.push('-map', '0:V:0')
 
   if (options.stripAudio) {
     args.push('-an')
@@ -265,7 +298,7 @@ export async function encodeSegment(
   } else {
     // A source with no audio track still has to yield one, or concat sees
     // mismatched stream layouts.
-    args.push('-map', '0:a:0?')
+    args.push('-map', `0:a:${spec.audioTrack ?? 0}?`)
   }
 
   /*
@@ -299,9 +332,7 @@ export async function encodeSegment(
   await ffmpeg(args)
 }
 
-export interface FilmstripSpec {
-  /** A stream the server has already positioned at the strip's first moment. */
-  input: string
+export interface FilmstripSpec extends VideoInput {
   durationMs: number
   tiles: number
   tileWidth: number
@@ -327,14 +358,13 @@ export async function encodeFilmstrip(spec: FilmstripSpec, outputPath: string): 
     // A rational rather than a decimal, so the sample instants land exactly on
     // the boundaries the editor computes for each tile.
     `fps=${spec.tiles}/${durationSec.toFixed(3)}`,
-    `scale=${w}:${h}:force_original_aspect_ratio=decrease`,
+    `scale=${w}:${h}:force_original_aspect_ratio=decrease${forJpeg(spec.matrix)}`,
     `pad=${w}:${h}:-1:-1:color=black`,
     `tile=${spec.tiles}x1`,
   ].join(',')
 
   await ffmpeg([
-    '-i',
-    spec.input,
+    ...openInput(spec, durationSec),
     // Output-side, like every other read of a positioned stream. See encodeSegment.
     '-t',
     durationSec.toFixed(3),
@@ -413,18 +443,21 @@ export async function toGif(
 export async function toStill(
   inputPath: string,
   outputPath: string,
-  options: { frameMs: number; maxWidth: number; jpeg: boolean },
+  options: { frameMs: number; maxWidth: number; jpeg: boolean; matrix?: VideoInput['matrix'] },
 ): Promise<void> {
   // No seek for the first frame: on a live Jellyfin transcode, `-ss 0` makes ffmpeg drop every frame and
   // exit 0 with no file.
   const args = [
-    ...(options.frameMs > 0 ? ['-ss', (options.frameMs / 1000).toFixed(3)] : []),
+    // One frame gains nothing from a decoder per core, and the grid asks for eight at a time.
+    '-threads',
+    '2',
+    ...(options.frameMs > 0 ? [...giveUpOnSilence(inputPath), '-ss', (options.frameMs / 1000).toFixed(3)] : []),
     '-i',
     inputPath,
     '-frames:v',
     '1',
     '-vf',
-    `scale=min(iw\\,${options.maxWidth}):-2:flags=lanczos`,
+    `scale=min(iw\\,${options.maxWidth}):-2:flags=lanczos${options.jpeg ? forJpeg(options.matrix) : readAs(options.matrix)}`,
   ]
   // -q:v on mjpeg runs 2 (best) to 31; 2 keeps text edges crisp.
   if (options.jpeg) args.push('-q:v', '2')
@@ -435,7 +468,9 @@ export async function toStill(
 
 /** Re-encodes the assembled video to VP9/Opus WebM. */
 export async function toWebm(inputPath: string, outputPath: string, stripAudio: boolean) {
-  const args = ['-i', inputPath, '-c:v', 'libvpx-vp9', '-crf', '32', '-b:v', '0', '-row-mt', '1']
+  // Realtime is VP9's fast mode: on real scenes four times faster at the same quality, for a sixth more bytes.
+  const speed = ['-deadline', 'realtime', '-cpu-used', '5', '-row-mt', '1', '-tile-columns', '2']
+  const args = ['-i', inputPath, '-c:v', 'libvpx-vp9', '-crf', '32', '-b:v', '0', ...speed]
   if (stripAudio) args.push('-an')
   else args.push('-c:a', 'libopus', '-b:a', '128k')
   args.push(outputPath)

@@ -3,6 +3,7 @@ import { access, readdir, rename, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ensureDir } from './ffmpeg'
 import { EVICTABLE_DIRECTORIES } from './paths'
+import { PARALLEL_CLIPS } from './source'
 
 /**
  * Disk cache for rendered artefacts, shared by every editor surface that has to
@@ -15,19 +16,15 @@ import { EVICTABLE_DIRECTORIES } from './paths'
  *   own encode.
  * - Write to a scratch name and rename into place. A build interrupted halfway
  *   would otherwise leave a truncated file that the cache then serves forever.
- * - Bound concurrency across all artefact kinds. Every build occupies a Jellyfin
- *   transcode session as well as a local encoder, so the gate has to be global
- *   rather than per-kind — two previews and two filmstrips at once is still four
- *   transcodes.
+ * - Bound concurrency across all artefact kinds. Every build occupies an encoder,
+ *   so the gate has to be global rather than per-kind — two previews and two
+ *   filmstrips at once is still four encoders.
  * - Bound the total on disk. Nothing here was ever deleted, so it grew without
  *   limit: 94 previews had reached 497MB on a laptop by the time it was measured.
  */
 
-/**
- * Deliberately small. Jellyfin is doing the expensive half of this work and it
- * is also serving whatever else the household is watching.
- */
-const MAX_CONCURRENT = 2
+/** Transcodes have a lower limit of their own, in source.ts. */
+const MAX_CONCURRENT = PARALLEL_CLIPS
 
 let active = 0
 const waiting: (() => void)[] = []
